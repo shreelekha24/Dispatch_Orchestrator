@@ -6,3 +6,7 @@
 - [The Makefile](../Makefile) starts both apps, runs the health smoke test, and checks Python/TypeScript lint; seed, bench, and demo explicitly report pending implementation.
 - [Dependency pins](../requirements.txt), npm workspace manifests and the npm lockfile make setup repeatable; no external service or LLM key is needed.
 - [CI](../.github/workflows/ci.yml) runs lint, tests, and the frontend build; [Compose](../docker-compose.yml) provides a container startup path.
+
+- [CI](../.github/workflows/ci.yml) pins the runner to Ubuntu 24.04 so runner image upgrades cannot silently change the OS.
+- GitHub's [Python build manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json) provides Python 3.12.12 for Ubuntu 24.04 x64, but not Ubuntu 26.04.
+- The Python and dependency pins stay unchanged; future runner updates must first check that the pinned Python build is available.
