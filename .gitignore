@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+*.db
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+npm-debug.log*
+# Generated files and local tools
+benchmarks/output/*
+!benchmarks/output/.gitkeep
+.tools/
+.DS_Store
+Thumbs.db

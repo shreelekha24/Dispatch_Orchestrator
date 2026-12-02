@@ -1,0 +1,18 @@
+{
+  "name": "dispatch-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.14.0 <23"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names backend,frontend \"node scripts/backend.mjs\" \"npm run dev --workspace frontend\"",
+    "build": "npm run build --workspace frontend"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0"
+  }
+}
