@@ -1,4 +1,6 @@
-# SSOT: Build spec for the 7-day prototype
+# SSOT: Master prototype build specification
+
+Authority: the supplied 33-page *Autonomous Appointment & Dispatch Orchestrator — Master Single Source of Truth*, reconciled on 2026-12-04. Its implementation blueprint is a 10-day plan. This file describes requirements, not verified implementation status. Benchmark figures and claims of built/live features in the source are historical source claims; they must be reproduced locally before being presented as this repository's results.
 
 Autonomous Appointment & Dispatch Orchestrator. A real-time, self-healing dispatch system for a dealership service department.
 Principle: the LLM handles language, OR-Tools CP-SAT decides the schedule, and every change is explained from a solver diff.
@@ -13,24 +15,24 @@ Principle: the LLM handles language, OR-Tools CP-SAT decides the schedule, and e
 - Customer chat with 2 reschedule slot offers when a job is bumped
 - Benchmark script, deploy (Vercel + Render), docker-compose, README
 
-**SHOULD (the deck promises these, so build after MUST)**
-- LightGBM P50/P80 duration model
-- Redis (Upstash) for the state version and the 500 ms debounce
-- Telegram bot webhook
+**Required prototype integrations (master pages 3 and 19–20)**
+- LightGBM P50/P80 duration and overrun-risk model, trained offline on the referenced 135,678 public automotive work orders; chronological 80/20 split and post-event/parts-delay leakage removal. Keep the artifact below 5 MB and inference target below 10 ms. Dataset availability and results must be verified.
+- Upstash Redis over HTTPS for state version, live resource status, autonomy policy, and 500 ms debounce
+- Telegram bot webhook behind CommsAdapter, alongside primary in-app chat
 - Technician mobile view
-- Postgres (Supabase) persistence
+- Supabase Postgres persistence and LangGraph AsyncPostgresSaver checkpoints
 
 **CUT:** SHAP, multi-day planning, real authentication, real DMS or IoT hardware.
 
-If a SHOULD item is not built, the demo must not claim it. The code keeps an interface for it instead (for example `StateStore`).
+Unimplemented items must not be claimed in the demo. Preserve adapter interfaces for staged implementation. Live Tekion integration, Kafka, AWS IoT/MQTT/ESP32 hardware, enterprise SSO, and WhatsApp Business belong to the enterprise roadmap.
 
 ## 2. Stack and repo layout
 
-- Frontend: Next.js (App Router), TypeScript, Tailwind. Display-only Gantt built with CSS grid.
-- Backend: FastAPI (`uvicorn --workers 1`), LangGraph, OR-Tools, pydantic v2, SQLAlchemy, LightGBM (SHOULD).
-- LLM: OpenRouter through the OpenAI SDK (`base_url=https://openrouter.ai/api/v1`). Model name comes from `LLM_MODEL` in `.env`.
-- State: `StateStore` interface. `InMemoryStateStore` is the default and `RedisStateStore` is a SHOULD.
-- Database: `DATABASE_URL`. SQLite locally and Supabase Postgres (Session Pooler, port 5432) in production.
+- Frontend: Next.js (App Router), TypeScript, Tailwind, @dnd-kit custom Gantt timeline. Native WebSockets connect directly to Render using `NEXT_PUBLIC_WS_URL`.
+- Backend: FastAPI (`uvicorn --workers 1`), LangGraph, LangChain, OR-Tools, pydantic v2, SQLAlchemy, LightGBM. Avoid torch/transformers; deployment RAM budget is 512 MB.
+- LLM: provider-agnostic adapter supporting Gemini/Groq failover and deterministic templates. All calls retain AGENTS.md timeout, retry, schema-validation and disabled-LLM requirements. Credentials belong in environment variables.
+- State: `StateStore` interface backed by Upstash Redis over HTTPS for the deployed prototype. In-memory substitutes may support isolated tests.
+- Database: Supabase PostgreSQL via Supavisor Session Pooler on port 5432, including durable LangGraph checkpoints. Local substitutes must not be represented as the deployed database.
 - Deploy: Vercel (frontend), Render (backend, 512 MB RAM, one worker), plus `docker-compose.yml` for local fallback.
 
 ```
@@ -40,7 +42,7 @@ If a SHOULD item is not built, the demo must not claim it. The code keeps an int
   api/               routers
   solver/            greedy_seed.py, cpsat_solver.py, validator.py, diff.py
   agents/            graph.py, nodes/
-  llm/adapter.py     OpenRouter + fallback
+  llm/adapter.py     Provider failover + deterministic fallback
   ml/                predictor.py, train_triage.py
   adapters/          dms.py (mock), comms.py
   state/             store.py, memory.py, redis_store.py
@@ -74,9 +76,9 @@ If a SHOULD item is not built, the demo must not claim it. The code keeps an int
 
 **Hard constraints**
 1. Skill: only technicians whose skills cover the job.
-2. Shift and readiness: if `x_jt` then `start_j >= max(now, r_j, shift_start_t)` and `end_j <= shift_end_t`.
+2. Shift and readiness: pending jobs require `start_j >= max(now, r_j, shift_start_t)` and `end_j <= shift_end_t`. Locked historical intervals retain their start and end; they are checked against original readiness and shift bounds, not the current clock.
 3. Technician no-overlap: `AddNoOverlap` over that technician's optional intervals plus a flexible break interval (45 min, start free inside the break window).
-4. Locked jobs: `IN_PROGRESS` jobs are fixed (same technician, start and end, `y_j = 1`). Only `STALLED_PARTS` unlocks them.
+4. Locked jobs: `in_progress` and `completed` jobs are fixed (same technician, historical start and end, `y_j = 1`). Only an explicit upstream STALLED_PARTS transition converts active work to pending; any immovable vehicle must retain a physical BayBlock.
 5. Bay capacity with three `AddCumulative` constraints using the technician intervals plus fixed intervals for locked jobs and IoT bay blocks:
    - active EV jobs + blocked EV bays <= number of EV bays
    - active HEAVY jobs + blocked heavy bays <= number of heavy bays
@@ -90,7 +92,7 @@ Maximize `sum (100*R_j + P_j) * y_j`, minus flow time `lambda_j * (end_j - r_j)`
 - Seed with a feasible greedy schedule and pass it with `AddHint`.
 - `max_time_in_seconds` 0.5, `relative_gap_limit` 0.015, report `solve_time_ms` and `optimality_gap_pct`.
 - UNKNOWN (timeout): retry once with 3x time, then commit the validated greedy seed. Never throw a 500.
-- INFEASIBLE: relaxation ladder. Level 1 widens break windows (11:00 to 15:30) and makes breaks optional with a large penalty. Level 2 unlocks only the bay of a locked job that collides with a new IoT block. Level 3 allows non-completed jobs to defer (`y_j = 0`).
+- INFEASIBLE: Level 1 widens break windows (11:00 to 15:30) and makes breaks optional with an 80000 missed-break penalty. Level 2 unlocks only the bay of an in-progress job colliding with a new IoT block. Level 3 is a validated greedy circuit breaker, preserving all active/completed locks; pending jobs are already deferrable at every level. Impossible locked work returns a structured Manager HITL error with no schedule.
 - Concurrency guard: read `state_version` before solving and compare before committing. If it changed, discard the result and re-solve on the latest state.
 
 **Independent validator** (`validate_schedule`, no shared code with the model): re-checks skills, shifts, readiness, locked jobs, no technician overlap, break inside window and no double-booked bays. Must return zero violations on every schedule the app commits.
@@ -106,7 +108,7 @@ Burst control: coalesce events within a 500 ms debounce window, increment a mono
 | `GET /health` | Liveness and `state_version` (used to warm Render) |
 | `GET /api/shop/state` | Full state for page load or reconnect |
 | `POST /api/comms/inbound` | Customer chat message or slot reply |
-| `POST /api/comms/telegram` | Telegram webhook (SHOULD) |
+| `POST /api/comms/telegram` | Telegram webhook through CommsAdapter |
 | `POST /api/events/chaos` | Fire a chaos trigger |
 | `POST /api/tech/action` | Technician START, COMPLETE or +30 min |
 | `POST /api/hitl/{thread_id}/resume` | Manager approve, edit or reject |
@@ -128,7 +130,7 @@ Graph: `intake -> triage -> inventory -> risk_gate -> [approval interrupt] -> so
 - **explain**: LLM narrates only the facts in the diff. Fallback: template. Reject any output containing a time or job id not in the diff.
 - **customer**: for each bumped job, offer 2 open slots. A reply (for example "Option 2") books the slot and triggers a re-solve.
 
-Checkpointer: `MemorySaver` first, Postgres saver if time allows. All steps are logged as `AGENT_LOG`.
+Checkpointer: `AsyncPostgresSaver` backed by Supabase Session Pooler. All steps are logged as `AGENT_LOG`. In-memory checkpoints may be used for isolated tests.
 
 ## 7. UI spec (Next.js)
 
@@ -137,7 +139,7 @@ Checkpointer: `MemorySaver` first, Postgres saver if time allows. All steps are 
 - Right sidebar: six chaos buttons, autonomy slider, reset button.
 - Bottom drawer: agent reasoning terminal streaming `AGENT_LOG`.
 - Approval modal on `HITL_REQUIRED`: symptoms, P50/P80, parts list (editable), stock badge, Approve and Reject.
-- Technician view (SHOULD): current job, next job, lunch window, Start, +30m, Complete.
+- Technician view: current job, next job, lunch window, Start, +30m, Complete.
 - Customer chat: messages, quick-reply chips for slot offers.
 - Connection indicator and a "solving" spinner. Never show a blank board.
 
@@ -177,3 +179,28 @@ Acceptance:
 - Concurrency: 3 events within 400 ms produce one solve. A stale solve is discarded.
 - Approval: the graph pauses and resumes. `LLM_ENABLED=false` still runs the full demo.
 - Benchmark: CP-SAT has zero violations and is at least as good as greedy on completed ROs and revenue. Report the real numbers, and update the pitch if they differ.
+
+## 11. Master blueprint additions and evidence discipline
+
+- Persistence (master section 7.3): `technicians` stores skills/tier, efficiency, shifts, lunch policy and absence; `bays` stores equipment type, IoT status, blocked-until and active RO; `repair_orders` stores customer/channel, vehicle/symptoms, fault classification, predicted parts, P50/P80, overrun risk, revenue, readiness, promise, status and assignments. Retain durable audit diffs and LangGraph checkpoints.
+- SQL time fields and API examples in the master use minutes from 08:00; CP-SAT uses five-minute ticks. Convert explicitly at boundaries and label units. Duration rounding must never shorten required work.
+- Redis keys: `shop:state_version` (atomic monotonic increment), `shop:debounce_lock` (500 ms TTL), `shop:bay:{bay_id}`, `shop:tech:{tech_id}`, and `shop:autonomy_policy`.
+- Autonomy policy includes `max_auto_shift_mins`, `auto_approve_parts_usd`, and `protect_waiter_sla`. Inbound communication includes channel, thread/customer IDs, text and optional vehicle hint. HITL decisions include approval, optional modified parts and priority override.
+- Physical behavior: early completion releases resources; absence redistributes queued work; STALLED_PARTS frees the technician and frees the bay only if the vehicle can roll off. A vehicle that cannot move continues occupying its bay. All simulation START transitions must verify physical technician and bay availability.
+- The master layout places dependency pins in `backend/requirements.txt` and deployment configuration in `backend/render.yaml`. Frontend components include GanttBoard, AgentTerminal, HitlModal, ChaosPanel, TechMobileView and CustomerChat. Keep the existing solver module split and independent validator required by this task.
+- Ten-day sequence: days 1–2 solver/benchmark; 3–4 ML, adapters, state and agent graph; 5–7 UI and role views; 8–9 chaos and customer loop; day 10 deployment, concurrency stress checks and backup recording.
+- Standard, congested (28–34 prebooked ROs), and upgraded cumulative benchmarks are separate runs. Never combine their metrics into one claimed run. The master's 16.8 ms median and 273.5 ms P95 are historical reported figures, not current acceptance measurements. Export a single reproducible run for final charts and report real local timings.
+- Warm `/health` before demos, validate WSS/CORS, keep Docker Compose available locally, and prepare a backup recording. Provider pricing, quotas and deployment availability in the master are historical assumptions requiring verification at deployment.
+
+## 12. Approved solver resolutions (2026-12-04)
+
+These user-approved rules resolve the conflicts in the master and take precedence over its broad feasibility claims.
+
+1. **Historical locks:** preserve fixed historical `start_tick` and `end_tick` for `in_progress` and `completed`. Enforce `start_tick >= now_tick` only on unlocked `pending` jobs. Preserve skill, original readiness, resource non-overlap and shift checks for locks. Completed jobs must end at or before now.
+2. **Protection:** never defer active or completed work. Relax lunch policies and defer pending low-priority work first. If locked work is physically impossible, return a structured infeasibility error with `manager_hitl_required=true`; return no schedule. Level 2 may move only the bay of active work conflicting with a new IoT block, never its time or technician.
+3. **Concrete bays:** use three cumulative pools plus an O(N log N) sweep-line coloring pass for the fixed eight-bay topology. Reserve pre-colored locks/blocks first. On failure, run an exact per-bay NoOverlap model before any greedy fallback. STANDARD work connects specialist pools through overflow, so the repair includes all pools and may change pending times/technicians. Its intervals remain constant-size per (job, technician, bay). Never commit a candidate without independent validation. UNKNOWN retries at the same level with 3x budget; validated greedy is the final circuit breaker, and no valid seed means a structured timeout error, not false infeasibility.
+4. **Weights:** one immutable configurable `SolverWeights` holds revenue=100, priority urgent/waiter/dropoff=180000/90000/15000, nervousness=250 per tick, tech_switch=3500, and missed_break=80000. Per-tier tardiness defaults are 6000/3000/100 per tick; earliness (flow-time) defaults are 300/150/5 per tick. These tie-breaker defaults are documented engineering choices, not calibrated benchmark results. Timing and nervousness costs apply only to scheduled pending jobs. Locked history contributes no decision-dependent reward or cost.
+
+The solver uses pure immutable snapshots and returns state_version. A supplied current-version callback rejects stale results. The eventual state-store integration must atomically compare versions at commit and reload/re-solve stale snapshots; this solver-only task does not implement Redis or a commit endpoint. `solve_time_ms` measures total wrapper wall time including seed, model construction, attempts, coloring and validation. Gap is reported for the model that produced the returned solution; greedy fallbacks have no optimality certificate and report null.
+
+The requested solver acceptance remains: `pytest backend/tests/solver`, one test per hard constraint, 300 randomized instances with zero independent-validator violations, and measured median/P95 timings for 30-job instances.

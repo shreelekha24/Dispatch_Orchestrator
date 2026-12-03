@@ -7,3 +7,5 @@ python-dotenv==1.2.4
 httpx2==2.17.0
 pytest==9.2.0
 ruff==0.17.6
+# Dispatch solver (kept aligned with backend/requirements.txt).
+ortools==9.14.6206
