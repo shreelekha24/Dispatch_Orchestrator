@@ -1,1 +1,1 @@
-"""Reserved for solver modules; implementation follows in later tasks."""
+"""Deterministic dispatch scheduling and independent validation."""

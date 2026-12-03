@@ -10,3 +10,11 @@
 - [CI](../.github/workflows/ci.yml) pins the runner to Ubuntu 24.04 so runner image upgrades cannot silently change the OS.
 - GitHub's [Python build manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json) provides Python 3.12.12 for Ubuntu 24.04 x64, but not Ubuntu 26.04.
 - The Python and dependency pins stay unchanged; future runner updates must first check that the pinned Python build is available.
+
+- [Solver contracts and weights](../backend/app/solver/models.py) use immutable snapshots and five-minute ticks.
+- [Greedy seeding](../backend/app/solver/greedy_seed.py) reserves locked jobs and lunches before inserting pending jobs.
+- [CP-SAT](../backend/app/solver/cpsat_solver.py) uses constant-size technician intervals, three bay pools, hints, bounded retries and structured HITL errors.
+- [Bay coloring](../backend/app/solver/coloring.py) uses a sweep-line fast path; failed coloring invokes exact per-bay repair before greedy fallback.
+- [Validation](../backend/app/solver/validator.py) independently checks every returned schedule; [diffs](../backend/app/solver/diff.py) contain exact old/new values.
+- [Tests](../backend/tests/solver/test_solver.py) cover hard constraints, recovery, 300 seeded random instances and 20 timing samples of 30 jobs.
+- Run `python -m pip install -r backend/requirements.txt`, then `python -m pytest backend/tests/solver -s`; lint with `python -m ruff check backend`.
