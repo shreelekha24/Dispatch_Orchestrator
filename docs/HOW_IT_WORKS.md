@@ -1,5 +1,12 @@
 # How it works
 
+- [Seed loading](../backend/app/state/seed.py) reads the deterministic 14-job day at tick 30 from checked-in JSON.
+- [State storage](../backend/app/state/memory.py) copies snapshots, increments versions atomically, and validates compare-and-commit results.
+- [Event transitions](../backend/app/api/events.py) implement explicit event time, six disruptions, physical START guards, completion, and overruns.
+- [The worker](../backend/app/api/service.py) debounces for 500 ms and runs OR-Tools in a thread; stale results are discarded and the latest snapshot is re-solved.
+- [The API](../backend/app/main.py) provides state, reset, actions, settings and deterministic stub communication/approval; [the hub](../backend/app/api/hub.py) publishes all five message types.
+- [Core tests](../backend/tests/test_backend_core.py) exercise bursts, stale solves, virtual time, atomic rejection and WebSocket schedule publication.
+
 - The monorepo skeleton follows SSOT section 2; future backend modules contain only docstrings.
 - [The FastAPI entry point](../backend/app/main.py) exposes `GET /health` with `status: ok` and initial `state_version: 0`.
 - [The Next.js App Router page](../frontend/src/app/page.tsx) is a TypeScript placeholder styled with Tailwind.

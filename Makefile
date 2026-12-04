@@ -26,7 +26,7 @@ build:
 	npm run build
 
 seed:
-	node scripts/pending.mjs seed
+	"$(PYTHON)" -m backend.app.state.seed
 
 bench:
 	"$(PYTHON)" benchmarks/run_benchmark.py $(BENCH_ARGS)

@@ -1,14 +1,13 @@
 # Dispatch Orchestrator
 
-Monorepo skeleton for the Autonomous Appointment & Dispatch Orchestrator.
+Local prototype for the Autonomous Appointment & Dispatch Orchestrator.
 The build specification is [docs/SSOT.md](docs/SSOT.md), and contributor rules
 are in [AGENTS.md](AGENTS.md).
 
-Only the placeholder frontend and `GET /health` are implemented. There is no
-solver, shop state, WebSocket, agent, database integration, or LLM call yet.
-Backend modules matching the SSOT layout are reserved with docstrings.
-Domain dependencies (OR-Tools, LangGraph, SQLAlchemy, OpenAI SDK, and optional
-LightGBM/Redis) will be pinned when their features are added.
+The backend includes the solver, benchmark, seeded shop state, debounced events,
+REST endpoints and WebSocket updates. The frontend is still a placeholder.
+Storage is in-memory and communication/approval agents are deterministic stubs;
+there are no live Redis, database, Telegram or LLM integrations yet.
 
 ## Local setup
 
@@ -42,11 +41,11 @@ currently makes no API calls. Never commit credentials.
 | Command | Current behavior |
 | --- | --- |
 | `make dev` | Start backend on 8000 and frontend on 3000; stop both if either exits. |
-| `make test` | Run the backend health smoke test with pytest. |
+| `make test` | Run backend, solver and benchmark tests with pytest. |
 | `make lint` | Run Ruff lint/format checks, ESLint, and TypeScript checking. |
 | `make build` | Build the frontend for production. |
-| `make seed` | Print that seed loading is not implemented yet. |
-| `make bench` | Print that the benchmark is not implemented yet. |
+| `make seed` | Reset the running local backend to the 10:30 seeded day. |
+| `make bench` | Run the paired 100-day benchmark. |
 | `make demo` | Print that replay mode is not implemented yet. |
 
 The Makefile chooses the repository virtual environment for your OS.
@@ -63,3 +62,36 @@ This is a local fallback; deployment configuration will follow in a later task.
 [GitHub Actions](.github/workflows/ci.yml) installs pinned dependencies and runs
 `make lint`, `make test`, and `make build` on pushes and pull requests.
 See [HOW_IT_WORKS](docs/HOW_IT_WORKS.md) for the implementation notes.
+
+## Backend core
+
+The shop starts at 10:30 (tick 30). Send optional `event_tick` integers to
+advance the virtual clock; omitted ticks keep it fixed. Reset returns to tick 30
+while the state version keeps increasing. All API time fields are labelled ticks,
+except explicitly named minute fields such as `delay_minutes`.
+
+With `make dev` running, this PowerShell example adds a synthetic urgent job:
+
+```powershell
+'{"type":"URGENT_WALK_IN","event_tick":31}' | curl.exe -sS -H "Content-Type: application/json" --data-binary "@-" http://localhost:8000/api/events/chaos
+curl.exe -sS http://localhost:8000/api/shop/state
+```
+
+The POST returns 202 immediately; after 500 ms without another event, planning
+publishes a new schedule. Check `solving`, `state_version`, the schedule's own
+version, and `error`: the last valid schedule may be older while planning or
+manager review is pending. OpenAPI request schemas are at http://localhost:8000/docs.
+
+WebSocket clients connect to `ws://localhost:8000/ws` and receive
+`{"type": "...", "payload": {...}}` envelopes. Reconnect via the full-state
+endpoint; slow clients are disconnected rather than blocking the solve worker.
+Run `.venv/Scripts/python.exe scripts/check_backend.py` on Windows
+(`.venv/bin/python scripts/check_backend.py` on Linux) to start an isolated
+server and verify curl, state mutation and a real WebSocket update automatically.
+
+Stub chat intake always requests manager approval. Approve creates a synthetic
+ENGINE job; edit retains the pending request; reject adds no job.
+The autonomy settings are stored for the future risk agent, not used to imply
+that a real risk evaluation ran. Slot negotiation and live Telegram webhook
+authentication are not implemented; the Telegram route currently accepts the
+same normalized input schema as in-app chat.

@@ -99,6 +99,16 @@ Maximize `sum (100*R_j + P_j) * y_j`, minus flow time `lambda_j * (end_j - r_j)`
 
 ## 5. Events and API
 
+### Approved deterministic clock policy (2026-12-04)
+
+- Seed loading and reset initialize `now_tick = 30` (10:30); ticks are five minutes from 08:00.
+- An event's optional `event_tick` advances the clock to `max(now_tick, event_tick)`. Omission leaves the clock unchanged. Only reset can move it backward; reset never resets `state_version`.
+- START uses the explicit event tick, otherwise current now, and preserves any already-started historical start. Physical resource, skill, readiness and shift guards still apply.
+- COMPLETE marks the job completed with end `max(start_tick + 1, event_tick if supplied else now_tick)`; resources are free from that end onward.
+- OVERRUN adds the reported delay to the active locked end without implicitly advancing the clock. Minute delays round upward to five-minute ticks.
+- The completed-end-at-or-before-now constraint remains mandatory. A same-tick completion whose minimum duration ends in the future cannot produce a valid committed schedule until explicit time catches up; surface structured manager review rather than silently move the clock.
+- The current backend stage uses in-memory storage and deterministic stub intake/approval. These are local prototype substitutes, not the deployed Redis, database, or LangGraph integrations.
+
 Chaos and event types: `URGENT_WALK_IN`, `PARTS_DELAY`, `NO_SHOW`, `JOB_OVERRUN` (+30 min), `TECH_ABSENT`, `IOT_BAY_BLOCK`. Technician actions: `START`, `COMPLETE`, `ADD_30M_OVERRUN`.
 
 Burst control: coalesce events within a 500 ms debounce window, increment a monotonic `state_version`, run one solve.

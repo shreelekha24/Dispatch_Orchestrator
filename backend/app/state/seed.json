@@ -1,0 +1,361 @@
+{
+  "technicians": [
+    {
+      "id": "T1",
+      "skills": [
+        "EV",
+        "TRANSMISSION",
+        "ENGINE",
+        "BRAKES",
+        "LUBE"
+      ],
+      "efficiency_percent": 85,
+      "break_start": 45,
+      "break_end": 66
+    },
+    {
+      "id": "T2",
+      "skills": [
+        "ENGINE",
+        "BRAKES",
+        "SUSPENSION",
+        "LUBE"
+      ],
+      "efficiency_percent": 95,
+      "break_start": 45,
+      "break_end": 66
+    },
+    {
+      "id": "T3",
+      "skills": [
+        "TRANSMISSION",
+        "BRAKES",
+        "LUBE"
+      ],
+      "efficiency_percent": 100,
+      "break_start": 51,
+      "break_end": 72
+    },
+    {
+      "id": "T4",
+      "skills": [
+        "BRAKES",
+        "SUSPENSION",
+        "LUBE"
+      ],
+      "efficiency_percent": 105,
+      "break_start": 51,
+      "break_end": 72
+    },
+    {
+      "id": "T5",
+      "skills": [
+        "LUBE"
+      ],
+      "efficiency_percent": 115,
+      "break_start": 45,
+      "break_end": 66
+    },
+    {
+      "id": "T6",
+      "skills": [
+        "LUBE"
+      ],
+      "efficiency_percent": 115,
+      "break_start": 51,
+      "break_end": 72
+    }
+  ],
+  "bays": [
+    {
+      "id": "B1",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B2",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B3",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B4",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B5",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B6",
+      "kind": "HEAVY_LIFT"
+    },
+    {
+      "id": "B7",
+      "kind": "HEAVY_LIFT"
+    },
+    {
+      "id": "B8",
+      "kind": "EV_CHARGER"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "RO-01",
+      "name": "30k service",
+      "skills": [
+        "LUBE"
+      ],
+      "p50_ticks": 9,
+      "p80_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 200,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-01",
+        "tech_id": "T5",
+        "bay_id": "B1",
+        "start_tick": 22,
+        "end_tick": 36
+      }
+    },
+    {
+      "id": "RO-02",
+      "name": "Brake pads",
+      "skills": [
+        "BRAKES"
+      ],
+      "p50_ticks": 10,
+      "p80_ticks": 14,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 300,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-02",
+        "tech_id": "T2",
+        "bay_id": "B2",
+        "start_tick": 22,
+        "end_tick": 36
+      }
+    },
+    {
+      "id": "RO-03",
+      "name": "Transmission service",
+      "skills": [
+        "TRANSMISSION"
+      ],
+      "p50_ticks": 18,
+      "p80_ticks": 24,
+      "bay_type": "HEAVY_LIFT",
+      "tier": "dropoff",
+      "revenue": 600,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-03",
+        "tech_id": "T3",
+        "bay_id": "B6",
+        "start_tick": 18,
+        "end_tick": 42
+      }
+    },
+    {
+      "id": "RO-04",
+      "name": "Oil change",
+      "skills": [
+        "LUBE"
+      ],
+      "p50_ticks": 4,
+      "p80_ticks": 6,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 80,
+      "arrival_tick": 24,
+      "parts_eta_tick": 24,
+      "promised_tick": 42,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-05",
+      "name": "AC repair",
+      "skills": [
+        "ENGINE"
+      ],
+      "p50_ticks": 9,
+      "p80_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 250,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-06",
+      "name": "Tire rotation",
+      "skills": [
+        "LUBE"
+      ],
+      "p50_ticks": 4,
+      "p80_ticks": 6,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 90,
+      "arrival_tick": 28,
+      "parts_eta_tick": 28,
+      "promised_tick": 46,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-07",
+      "name": "Suspension fix",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "p50_ticks": 13,
+      "p80_ticks": 18,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 450,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-08",
+      "name": "EV battery check",
+      "skills": [
+        "EV"
+      ],
+      "p50_ticks": 9,
+      "p80_ticks": 12,
+      "bay_type": "EV_CHARGER",
+      "tier": "waiter",
+      "revenue": 400,
+      "arrival_tick": 30,
+      "parts_eta_tick": 30,
+      "promised_tick": 54,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-09",
+      "name": "Wheel bearing",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "p50_ticks": 9,
+      "p80_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 300,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-10",
+      "name": "Coolant flush",
+      "skills": [
+        "LUBE"
+      ],
+      "p50_ticks": 6,
+      "p80_ticks": 8,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 120,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-11",
+      "name": "Brake rotors",
+      "skills": [
+        "BRAKES"
+      ],
+      "p50_ticks": 10,
+      "p80_ticks": 14,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 400,
+      "arrival_tick": 30,
+      "parts_eta_tick": 48,
+      "promised_tick": 56,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-12",
+      "name": "EV charger fault",
+      "skills": [
+        "EV"
+      ],
+      "p50_ticks": 12,
+      "p80_ticks": 16,
+      "bay_type": "EV_CHARGER",
+      "tier": "dropoff",
+      "revenue": 500,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-13",
+      "name": "Water pump",
+      "skills": [
+        "ENGINE"
+      ],
+      "p50_ticks": 13,
+      "p80_ticks": 18,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 450,
+      "arrival_tick": 0,
+      "parts_eta_tick": 54,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    },
+    {
+      "id": "RO-14",
+      "name": "Axle repair",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "p50_ticks": 13,
+      "p80_ticks": 18,
+      "bay_type": "HEAVY_LIFT",
+      "tier": "dropoff",
+      "revenue": 500,
+      "arrival_tick": 0,
+      "parts_eta_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null
+    }
+  ]
+}
