@@ -9,3 +9,4 @@ pytest==9.2.0
 ruff==0.17.6
 # Dispatch solver (kept aligned with backend/requirements.txt).
 ortools==9.14.6206
+gnumake==4.4.1; sys_platform == "win32"

@@ -76,6 +76,7 @@ class Shop:
     blocks: tuple[BayBlock, ...] = ()
     previous: tuple[Assignment, ...] = ()
     state_version: int = 0
+    fixed_lunches: tuple[Lunch, ...] = ()
 
 
 @dataclass(frozen=True)

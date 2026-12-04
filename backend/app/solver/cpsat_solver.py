@@ -163,9 +163,18 @@ def build_model(
             same = choices.get((j.id, old.tech_id), 0)
             objective.extend([-weights.nervousness * delta, -weights.tech_switch * (y - same)])
     for t in shop.technicians:
-        if not t.absent:
+        fixed = next((lunch for lunch in shop.fixed_lunches if lunch.tech_id == t.id), None)
+        if fixed is not None:
+            s, p = m.new_constant(fixed.start_tick), m.new_constant(1)
+            tech_intervals[t.id].append(
+                m.new_fixed_size_interval_var(
+                    fixed.start_tick, t.break_duration, f"fixed_lunch_{t.id}"
+                )
+            )
+            breaks[t.id] = (s, p)
+        elif not t.absent:
             lo, hi = (t.break_start, t.break_end) if level == 0 else (36, 90)
-            lo, hi = max(lo, t.shift_start), min(hi, t.shift_end) - t.break_duration
+            lo, hi = max(lo, t.shift_start, shop.now_tick), min(hi, t.shift_end) - t.break_duration
             p = m.new_bool_var(f"lunch_present_{t.id}")
             s = m.new_int_var(max(0, lo), max(0, lo, hi), f"lunch_start_{t.id}")
             if hi < lo:
@@ -203,6 +212,8 @@ def build_model(
             )
         lunch_map = {lunch.tech_id: lunch for lunch in seed.lunches}
         for tid, (s, p) in breaks.items():
+            if any(lunch.tech_id == tid for lunch in shop.fixed_lunches):
+                continue
             m.add_hint(p, int(tid in lunch_map))
             if tid in lunch_map:
                 m.add_hint(s, lunch_map[tid].start_tick)

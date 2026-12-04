@@ -18,3 +18,11 @@
 - [Validation](../backend/app/solver/validator.py) independently checks every returned schedule; [diffs](../backend/app/solver/diff.py) contain exact old/new values.
 - [Tests](../backend/tests/solver/test_solver.py) cover hard constraints, recovery, 300 seeded random instances and 20 timing samples of 30 jobs.
 - Run `python -m pip install -r backend/requirements.txt`, then `python -m pytest backend/tests/solver -s`; lint with `python -m ruff check backend`.
+
+- [The benchmark runner](../benchmarks/run_benchmark.py) executes 100 paired days with seeds 1001–1100 and prints the real static/greedy/CP-SAT results.
+- [Scenario generation](../benchmarks/scenarios.py) samples one immutable workload/event stream per seed before any policy runs; hashes prove pairing.
+- [Execution](../benchmarks/simulation.py) guards physical resources, tracks actual work, and exposes only observed completion/overrun notifications to planners.
+- [Metrics](../benchmarks/metrics.py) audit the realized work ledger independently and exclude unfinished work from completions/revenue.
+- Solver snapshots now preserve started lunches and prohibit newly planned lunches in the past, supporting repeated intraday planning.
+- `make bench` writes [summary.json](../benchmarks/output/summary.json) and [results.csv](../benchmarks/output/results.csv); [methodology](../benchmarks/README.md) documents assumptions and denominators.
+- [Benchmark tests](../backend/tests/test_benchmark.py) cover pairing, no-shows, delays, safety interruptions, closing, guard behavior, metric accounting and exports.
