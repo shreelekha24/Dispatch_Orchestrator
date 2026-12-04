@@ -6,6 +6,7 @@ else
 PYTHON ?= .venv/bin/python
 endif
 export PYTHON
+BENCH_ARGS ?=
 
 .PHONY: dev test lint build seed bench demo
 
@@ -28,7 +29,7 @@ seed:
 	node scripts/pending.mjs seed
 
 bench:
-	node scripts/pending.mjs bench
+	"$(PYTHON)" benchmarks/run_benchmark.py $(BENCH_ARGS)
 
 demo:
 	node scripts/pending.mjs demo

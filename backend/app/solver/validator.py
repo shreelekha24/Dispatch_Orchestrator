@@ -85,6 +85,9 @@ def validate_schedule(shop: Shop, schedule: Schedule) -> list[str]:
                 if a.bay_id == b.bay_id:
                     errors.append(f"bay overlap: {a.job_id}/{b.job_id}")
     lunches = Counter(x.tech_id for x in schedule.lunches)
+    for fixed in shop.fixed_lunches:
+        if fixed not in schedule.lunches:
+            errors.append(f"fixed lunch changed: {fixed.tech_id}")
     for t in shop.technicians:
         if lunches[t.id] > 1 or (
             not t.absent and schedule.relaxation_level == 0 and lunches[t.id] != 1
@@ -95,6 +98,8 @@ def validate_schedule(shop: Shop, schedule: Schedule) -> list[str]:
             errors.append("unknown lunch technician")
             continue
         t = techs[lunch.tech_id]
+        if lunch not in shop.fixed_lunches and lunch.start_tick < shop.now_tick:
+            errors.append(f"past unstarted lunch: {t.id}")
         lo, hi = (t.break_start, t.break_end) if schedule.relaxation_level == 0 else (36, 90)
         if (
             lunch.end_tick - lunch.start_tick != t.break_duration

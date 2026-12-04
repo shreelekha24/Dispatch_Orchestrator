@@ -48,10 +48,16 @@ def greedy_seed(
             return None
         assignments.append(Assignment(j.id, a.tech_id, bid, a.start_tick, a.end_tick))
     for t in shop.technicians:
+        fixed = next((lunch for lunch in shop.fixed_lunches if lunch.tech_id == t.id), None)
+        if fixed is not None:
+            lunches.append(fixed)
+            continue
         if t.absent:
             continue
         lo, hi = (t.break_start, t.break_end) if level == 0 else (36, 90)
-        for start in range(max(lo, t.shift_start), min(hi, t.shift_end) - t.break_duration + 1):
+        for start in range(
+            max(lo, t.shift_start, shop.now_tick), min(hi, t.shift_end) - t.break_duration + 1
+        ):
             end = start + t.break_duration
             if not any(
                 a.tech_id == t.id and a.start_tick < end and start < a.end_tick for a in assignments
