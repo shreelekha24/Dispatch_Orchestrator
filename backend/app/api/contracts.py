@@ -38,6 +38,9 @@ class Inbound(Timed):
     customer_id: str = Field(min_length=1, max_length=100)
     text: str = Field(min_length=1, max_length=4000)
     vehicle_hint: str | None = None
+    job_id: str | None = None
+    option: int | Literal["next_day"] | None = None
+    offer_version: int | None = Field(default=None, ge=0)
 
 
 class Decision(Timed):

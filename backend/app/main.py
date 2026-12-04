@@ -1,4 +1,4 @@
-"""Live backend with a deterministic clock and explicitly stubbed agent routes."""
+"""Live backend with candidate planning and checkpointed LangGraph approvals."""
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
@@ -9,9 +9,10 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 
 from .api.contracts import Chaos, Decision, Inbound, Policy, TechAction
-from .api.events import EventError, add_walkin, advance, apply_chaos, apply_tech
+from .api.events import EventError, apply_chaos, apply_tech
 from .api.hub import Hub
 from .api.service import BackendService, schedule_payload
+from .llm.adapter import LLMAdapter
 from .solver.cpsat_solver import solve_schedule
 from .solver.models import Shop, SolveResult
 from .state.memory import InMemoryStateStore
@@ -20,14 +21,16 @@ from .state.store import Snapshot, StateStore
 
 
 def create_app(
-    store: StateStore | None = None, solver: Callable[[Shop], SolveResult] = solve_schedule
+    store: StateStore | None = None,
+    solver: Callable[[Shop], SolveResult] = solve_schedule,
+    adapter: LLMAdapter | None = None,
 ) -> FastAPI:
     """Create an isolated app; inject storage and solver for concurrency tests."""
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.service = BackendService(
-            store if store is not None else InMemoryStateStore(load_seed()), Hub(), solver
+            store if store is not None else InMemoryStateStore(load_seed()), Hub(), solver, adapter
         )
         await application.state.service.start()
         try:
@@ -64,12 +67,15 @@ def create_app(
                 **asdict(state.shop),
                 "time_unit": "five_minute_ticks_from_08:00",
                 "schedule": schedule_payload(state),
-                "solving": state.solving,
+                "solving": service().pending is not None,
                 "autonomy": state.policy,
-                "threads": state.threads,
+                "threads": service().threads,
                 "messages": state.messages,
                 "error": state.error,
-                "agent_mode": "stub",
+                "agent_mode": "langgraph",
+                "offers": state.offers,
+                "deferred": state.deferred,
+                "customers": state.customers,
                 "storage": "in_memory",
                 "audit": service().audit,
                 "execution_history": state.history,
@@ -100,84 +106,28 @@ def create_app(
             "now_tick": state.shop.now_tick,
         }
 
+    @application.post("/api/comms/inbound", status_code=202)
     async def intake(message: Inbound) -> dict:
-        # Stub intake deliberately requests approval for every request.
-        # No synthetic model predictions are presented as LLM/ML output.
-        def change(state: Snapshot) -> None:
-            advance(state, message.event_tick)
-            if message.thread_id in state.threads:
-                raise EventError("Thread already exists; use its approval endpoint")
-            state.threads[message.thread_id] = {
-                **message.model_dump(),
-                "status": "pending",
-                "agent_mode": "stub",
-                "parts": [],
-                "tier": "urgent",
-            }
-            state.messages.append(
-                {
-                    "thread_id": message.thread_id,
-                    "text": message.text,
-                    "direction": "inbound",
-                }
-            )
-            state.messages.append(
-                {
-                    "thread_id": message.thread_id,
-                    "text": "Stub intake received. Manager approval is required.",
-                    "direction": "outbound",
-                }
-            )
-            state.messages[:] = state.messages[-500:]
-
-        response = await mutate(change, "STUB_INTAKE")
-        await service().hub.publish(
-            "CUSTOMER_MESSAGE",
-            {
-                **response,
-                "thread_id": message.thread_id,
-                "text": "Stub intake received. Manager approval is required.",
-            },
-        )
-        await service().hub.publish(
-            "HITL_REQUIRED",
-            {
-                **response,
-                "thread_id": message.thread_id,
-                "agent_mode": "stub",
-                "message": "Review synthetic intake before adding a job.",
-            },
-        )
-        return {**response, "thread_id": message.thread_id, "agent_mode": "stub"}
-
-    application.post("/api/comms/inbound", status_code=202)(intake)
+        try:
+            return await service().inbound(message)
+        except EventError as error:
+            raise HTTPException(
+                409, {"code": str(error).split(":")[0], "message": str(error)}
+            ) from error
 
     @application.post("/api/comms/telegram", status_code=202)
     async def telegram(message: Inbound) -> dict:
-        """Accept normalized Telegram input; live webhook verification is not implemented."""
+        """Normalized Telegram transport; public webhook authentication remains separate."""
         return await intake(message.model_copy(update={"channel": "telegram"}))
 
     @application.post("/api/hitl/{thread_id}/resume", status_code=202)
     async def resume(thread_id: str, decision: Decision) -> dict:
-        def change(state: Snapshot) -> None:
-            advance(state, decision.event_tick)
-            thread = state.threads.get(thread_id)
-            if thread is None or thread["status"] != "pending":
-                raise EventError("Unknown or already resolved approval")
-            if thread.get("kind") == "solver_error":
-                thread["status"] = "rejected" if decision.decision == "reject" else "approved"
-                return
-            if decision.modified_parts is not None:
-                thread["parts"] = decision.modified_parts
-            if decision.priority_override is not None:
-                thread["tier"] = decision.priority_override
-            if decision.decision == "edit":
-                return
-            thread["status"] = "rejected" if decision.decision == "reject" else "approved"
-            if decision.decision == "approve":
-                thread["job_id"] = add_walkin(state, thread["tier"])
-
-        return await mutate(change, "STUB_APPROVAL")
+        try:
+            return await service().resume(thread_id, decision)
+        except EventError as error:
+            raise HTTPException(
+                409, {"code": str(error).split(":")[0], "message": str(error)}
+            ) from error
 
     @application.websocket("/ws")
     async def websocket(socket: WebSocket) -> None:
@@ -202,11 +152,15 @@ def create_app(
             for task in done:
                 with suppress(WebSocketDisconnect, RuntimeError, OSError, TimeoutError):
                     task.result()
+        except asyncio.CancelledError:
+            # Client disconnect may cancel the ASGI scope before receive returns.
+            pass
         finally:
             hub.disconnect(socket)
             for task in tasks:
                 task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            with suppress(asyncio.CancelledError):
+                await asyncio.gather(*tasks, return_exceptions=True)
 
     return application
 

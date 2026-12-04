@@ -1,6 +1,7 @@
 """Verify curl -> real Uvicorn -> state and WebSocket, then stop the test server."""
 
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -51,6 +52,7 @@ def main() -> None:
             "1",
         ],
         cwd=ROOT,
+        env={**os.environ, "LLM_ENABLED": "false", "LANGSMITH_TRACING": "false"},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -70,8 +72,13 @@ def main() -> None:
             f"ws://127.0.0.1:{port}/ws", open_timeout=5, close_timeout=2, proxy=None
         ) as websocket:
             accepted = request("/api/events/chaos", {"type": "URGENT_WALK_IN"})
-            for _ in range(10):
+            for _ in range(40):
                 message = json.loads(websocket.recv(timeout=15))
+                if message["type"] == "HITL_REQUIRED":
+                    request(
+                        "/api/hitl/" + message["payload"]["thread_id"] + "/resume",
+                        {"decision": "approve"},
+                    )
                 if message["type"] == "SCHEDULE_UPDATED":
                     break
             else:

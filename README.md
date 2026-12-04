@@ -6,8 +6,10 @@ are in [AGENTS.md](AGENTS.md).
 
 The backend includes the solver, benchmark, seeded shop state, debounced events,
 REST endpoints and WebSocket updates. The frontend is still a placeholder.
-Storage is in-memory and communication/approval agents are deterministic stubs;
-there are no live Redis, database, Telegram or LLM integrations yet.
+Storage and LangGraph checkpoints are in-memory. Agents perform intake, rule-based
+triage, mock inventory lookup, candidate solving, risk approval, grounded explanations
+and same-day slot offers. OpenRouter is optional; Redis, database persistence and
+live Telegram delivery are not implemented.
 
 ## Local setup
 
@@ -77,10 +79,11 @@ With `make dev` running, this PowerShell example adds a synthetic urgent job:
 curl.exe -sS http://localhost:8000/api/shop/state
 ```
 
-The POST returns 202 immediately; after 500 ms without another event, planning
-publishes a new schedule. Check `solving`, `state_version`, the schedule's own
-version, and `error`: the last valid schedule may be older while planning or
-manager review is pending. OpenAPI request schemas are at http://localhost:8000/docs.
+The POST returns 202 immediately with a prospective version; after 500 ms without
+another event, the graph plans a private candidate. Low-impact changes commit
+automatically; higher-impact candidates pause without changing live shop state.
+Check `solving` and `threads` on the state endpoint for pending approvals.
+OpenAPI request schemas are at http://localhost:8000/docs.
 
 WebSocket clients connect to `ws://localhost:8000/ws` and receive
 `{"type": "...", "payload": {...}}` envelopes. Reconnect via the full-state
@@ -89,9 +92,28 @@ Run `.venv/Scripts/python.exe scripts/check_backend.py` on Windows
 (`.venv/bin/python scripts/check_backend.py` on Linux) to start an isolated
 server and verify curl, state mutation and a real WebSocket update automatically.
 
-Stub chat intake always requests manager approval. Approve creates a synthetic
-ENGINE job; edit retains the pending request; reject adds no job.
-The autonomy settings are stored for the future risk agent, not used to imply
-that a real risk evaluation ran. Slot negotiation and live Telegram webhook
-authentication are not implemented; the Telegram route currently accepts the
-same normalized input schema as in-app chat.
+Send chat to `POST /api/comms/inbound` with `thread_id`, `customer_id` and
+`text`. Safety keywords force urgent intake. Triage estimates and inventory
+are deterministic rules and mock stock, not trained predictions or live DMS data.
+Respond to `POST /api/hitl/{approval_id}/resume` with
+`{"decision":"approve"}` or `{"decision":"reject"}`.
+An edit with `modified_parts` or `priority_override` creates a newly reviewed
+candidate; it does not implicitly approve it. Stale approvals return HTTP 409.
+
+Customer messages include up to two validated same-day choices. Reply through
+the inbound endpoint with `job_id`, `offer_version`, and `option` (1, 2, or
+`"next_day"`), alongside the normal thread/customer/text fields. Offers are
+versioned choices, not reservations; acceptance re-solves with the selected slot
+fixed and uses the normal risk gate. If capacity or parts prevent two choices,
+the message explicitly reports manager follow-up. Zero choices queues the RO;
+no multi-day schedule is invented.
+
+Copy [.env.example](.env.example) to `.env` to configure optional OpenRouter.
+Keep `LLM_ENABLED=false` for deterministic operation and zero provider calls.
+When enabled, supply `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`,
+`OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL`. Model slugs are
+configuration, not guaranteed provider availability. No Gemini key is required.
+Empty keys, failures and invalid JSON fall back to deterministic behavior.
+The full pytest suite disables network-backed LLM construction and uses mocks.
+The Telegram endpoint still accepts normalized input only; public webhook
+authentication and external message delivery are separate deployment work.

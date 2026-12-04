@@ -1,16 +1,26 @@
 # How it works
 
+- [The OpenRouter adapter](../backend/app/llm/adapter.py) loads explicit environment settings and guards empty keys before constructing the official SDK client.
+- Disabled mode makes no network calls; enabled mode shares an eight-second budget across primary and fallback attempts with strict JSON response validation.
+- [Offline adapter tests](../backend/tests/test_llm_adapter.py) cover credential isolation, 429/timeouts, double failures, invalid output, cancellation and client cleanup.
+- [The compiled LangGraph](../backend/app/agents/graph.py) runs intake, rule triage, mock inventory, candidate solve, checkpointed risk review, customer preparation, atomic commit and explanation.
+- [Rule triage](../backend/app/agents/nodes/triage.py) exposes an estimator interface; [mock DMS](../backend/app/adapters/dms.py) provides conservative local/sister/OEM availability.
+- Proposals live outside StateStore until validation and approval; MemorySaver preserves interrupts and stale approvals return 409 rather than overwrite newer state.
+- [Customer slot search](../backend/app/agents/nodes/customer.py) validates up to two same-day choices, reports shortages and queues manager follow-up without multi-day planning.
+- [Explanation](../backend/app/agents/nodes/explain.py) permits only exact diff-derived sentences; provider errors and hallucinations cannot block schedule publication.
+- [Graph tests](../backend/tests/test_agents.py) and [offline test configuration](../backend/tests/conftest.py) exercise the real compiled graph without live provider quota.
+
 - [Seed loading](../backend/app/state/seed.py) reads the deterministic 14-job day at tick 30 from checked-in JSON.
 - [State storage](../backend/app/state/memory.py) copies snapshots, increments versions atomically, and validates compare-and-commit results.
 - [Event transitions](../backend/app/api/events.py) implement explicit event time, six disruptions, physical START guards, completion, and overruns.
 - [The worker](../backend/app/api/service.py) debounces for 500 ms and runs OR-Tools in a thread; stale results are discarded and the latest snapshot is re-solved.
-- [The API](../backend/app/main.py) provides state, reset, actions, settings and deterministic stub communication/approval; [the hub](../backend/app/api/hub.py) publishes all five message types.
+- [The API](../backend/app/main.py) provides state, reset, actions, settings and graph communication/approval; [the hub](../backend/app/api/hub.py) publishes all five message types.
 - [Core tests](../backend/tests/test_backend_core.py) exercise bursts, stale solves, virtual time, atomic rejection and WebSocket schedule publication.
 
-- The monorepo skeleton follows SSOT section 2; future backend modules contain only docstrings.
+- The monorepo follows SSOT section 2; unimplemented ML and persistence modules remain placeholders.
 - [The FastAPI entry point](../backend/app/main.py) exposes `GET /health` with `status: ok` and initial `state_version: 0`.
 - [The Next.js App Router page](../frontend/src/app/page.tsx) is a TypeScript placeholder styled with Tailwind.
-- [The Makefile](../Makefile) starts both apps, runs the health smoke test, and checks Python/TypeScript lint; seed, bench, and demo explicitly report pending implementation.
+- [The Makefile](../Makefile) starts both apps, runs the full test suite and lint, resets the seed and runs the benchmark; replay demo remains pending.
 - [Dependency pins](../requirements.txt), npm workspace manifests and the npm lockfile make setup repeatable; no external service or LLM key is needed.
 - [CI](../.github/workflows/ci.yml) runs lint, tests, and the frontend build; [Compose](../docker-compose.yml) provides a container startup path.
 

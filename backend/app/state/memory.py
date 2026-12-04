@@ -22,6 +22,34 @@ class InMemoryStateStore:
         async with self._lock:
             return deepcopy(self._state)
 
+    async def promote(self, version: int, candidate: Snapshot) -> Snapshot | None:
+        """Atomically replace live state only after candidate validation and approval."""
+        async with self._lock:
+            if self._state.shop.state_version != version:
+                return None
+            if candidate.shop.state_version <= version:
+                raise ValueError("Candidate version must advance")
+            if candidate.result is None or candidate.result.schedule is None:
+                raise ValueError("Candidate has no valid schedule")
+            errors = validate_schedule(candidate.shop, candidate.result.schedule)
+            if errors:
+                raise ValueError("Invalid candidate schedule")
+            promoted = deepcopy(candidate)
+            assigned = {a.job_id: a for a in promoted.result.schedule.assignments}
+            promoted.shop = replace(
+                promoted.shop,
+                previous=promoted.result.schedule.assignments,
+                jobs=tuple(
+                    replace(j, locked=assigned[j.id]) if j.status == "in_progress" else j
+                    for j in promoted.shop.jobs
+                ),
+            )
+            promoted.committed_blocks = promoted.shop.blocks
+            promoted.solving = False
+            promoted.error = None
+            self._state = promoted
+            return deepcopy(promoted)
+
     async def update(self, change: Callable[[Snapshot], None]) -> Snapshot:
         """Apply all-or-nothing changes and increment the version even on reset."""
         async with self._lock:

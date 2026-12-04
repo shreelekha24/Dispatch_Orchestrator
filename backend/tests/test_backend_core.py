@@ -8,7 +8,7 @@ from threading import Event
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.api.contracts import Chaos, TechAction
+from backend.app.api.contracts import Chaos, Decision, TechAction
 from backend.app.api.events import EventError, apply_chaos, apply_tech
 from backend.app.api.hub import Hub
 from backend.app.api.service import BackendService
@@ -25,6 +25,12 @@ def wait_ready(client: TestClient, version: int) -> dict:
     until = time.monotonic() + 15
     while time.monotonic() < until:
         state = client.get("/api/shop/state").json()
+        if not state["solving"]:
+            for aid, thread in state["threads"].items():
+                if thread["status"] == "pending":
+                    reply = client.post(f"/api/hitl/{aid}/resume", json={"decision": "approve"})
+                    assert reply.status_code == 202, reply.json()
+            state = client.get("/api/shop/state").json()
         if state["state_version"] >= version and not state["solving"]:
             return state
         time.sleep(0.02)
@@ -89,6 +95,9 @@ def test_stale_solve_discarded_and_resolved() -> None:
             await service.submit(lambda s: apply_chaos(s, Chaos(type="URGENT_WALK_IN")), "second")
             release.set()
             for _ in range(500):
+                for aid, thread in tuple(service.threads.items()):
+                    if thread["status"] == "pending":
+                        await service.resume(aid, Decision(decision="approve"))
                 state = await store.read()
                 if not state.solving and state.result.schedule.state_version == 2:
                     break
@@ -140,6 +149,9 @@ def test_reset_invalidates_inflight_solve() -> None:
             await service.reset()
             release.set()
             for _ in range(500):
+                for aid, thread in tuple(service.threads.items()):
+                    if thread["status"] == "pending":
+                        await service.resume(aid, Decision(decision="approve"))
                 state = await store.read()
                 if not state.solving and state.result and state.result.schedule.state_version == 2:
                     break
@@ -167,16 +179,23 @@ def test_solver_exception_surfaces_review_and_worker_recovers() -> None:
         return solve_schedule(shop)
 
     with TestClient(create_app(solver=flaky)) as client:
+        before = client.portal.call(client.app.state.service.store.read)
         client.post("/api/events/chaos", json={"type": "URGENT_WALK_IN"})
-        state = wait_ready(client, 1)
-        assert state["error"]["code"] == "SOLVER_ERROR"
+        until = time.monotonic() + 10
+        while time.monotonic() < until:
+            state = client.get("/api/shop/state").json()
+            pending = [aid for aid, t in state["threads"].items() if t["status"] == "pending"]
+            if pending and not state["solving"]:
+                break
+            time.sleep(0.02)
+        assert pending
+        assert client.portal.call(client.app.state.service.store.read) == before
         assert "private details" not in str(state)
-        assert state["schedule"]["state_version"] == 0
-        response = client.post("/api/hitl/solver-1/resume", json={"decision": "approve"})
+        response = client.post(f"/api/hitl/{pending[0]}/resume", json={"decision": "approve"})
         assert response.status_code == 202
-        state = wait_ready(client, 2)
+        state = wait_ready(client, 1)
         assert state["error"] is None
-        assert state["schedule"]["state_version"] == 2
+        assert state["schedule"]["state_version"] == 1
 
 
 def test_parts_stall_records_history_and_immovable_bay() -> None:
@@ -200,9 +219,15 @@ def test_websocket_schedule_after_chaos() -> None:
         state = wait_ready(client, reply.json()["state_version"])
         assert len(state["jobs"]) == len(original["jobs"]) + 1
         assert state["error"] is None
-        messages = [ws.receive_json() for _ in range(3)]
-        assert [m["type"] for m in messages] == ["AGENT_LOG", "SCHEDULE_UPDATED", "KPI_UPDATE"]
-        update = messages[1]["payload"]
+        messages = []
+        for _ in range(30):
+            message = ws.receive_json()
+            messages.append(message)
+            if message["type"] == "SCHEDULE_UPDATED":
+                break
+        assert any(m["type"] == "AGENT_LOG" for m in messages)
+        assert messages[-1]["type"] == "SCHEDULE_UPDATED"
+        update = messages[-1]["payload"]
         assert update["state_version"] == state["state_version"]
         assert update["assignments"] == state["schedule"]["assignments"]
         assert "diff" in update
@@ -241,7 +266,7 @@ def test_virtual_clock_reset_and_overrun() -> None:
             "/api/tech/action", json={"action": "OVERRUN", "job_id": "RO-01", "delay_minutes": 30}
         )
         assert reply.json()["now_tick"] == 35
-        state = client.get("/api/shop/state").json()
+        state = wait_ready(client, reply.json()["state_version"])
         assert next(j for j in state["jobs"] if j["id"] == "RO-01")["locked"]["end_tick"] == 42
         version = state["state_version"]
         reset = client.post("/api/shop/reset").json()
@@ -294,39 +319,39 @@ def test_invalid_event_is_atomic() -> None:
         assert client.post("/api/events/chaos", json={"type": "INVALID"}).status_code == 422
 
 
-def test_stub_approval_and_customer_message_types() -> None:
+def test_graph_approval_and_customer_message_types() -> None:
     with TestClient(create_app()) as client, client.websocket_connect("/ws") as ws:
         reply = client.post(
             "/api/comms/inbound",
-            json={"thread_id": "chat-1", "customer_id": "C1", "text": "Engine overheating"},
+            json={"thread_id": "chat-1", "customer_id": "C1", "text": "Need brake rotors"},
         )
         assert reply.status_code == 202
-        messages = [ws.receive_json() for _ in range(3)]
-        assert [m["type"] for m in messages] == ["AGENT_LOG", "CUSTOMER_MESSAGE", "HITL_REQUIRED"]
+        for _ in range(15):
+            message = ws.receive_json()
+            if message["type"] == "HITL_REQUIRED":
+                break
+        assert message["type"] == "HITL_REQUIRED"
+        assert client.get("/api/shop/state").json()["state_version"] == 0
         assert (
             client.post(
-                "/api/hitl/chat-1/resume", json={"decision": "edit", "modified_parts": ["hose"]}
+                "/api/hitl/chat-1/resume", json={"decision": "edit", "modified_parts": ["rotors"]}
             ).status_code
             == 202
         )
-        assert (
-            client.post("/api/hitl/chat-1/resume", json={"decision": "approve"}).status_code == 202
-        )
-        state = wait_ready(client, 3)
-        assert state["threads"]["chat-1"]["status"] == "approved"
+        state = wait_ready(client, 1)
         assert len(state["jobs"]) == 15
         assert (
             client.post("/api/hitl/chat-1/resume", json={"decision": "approve"}).status_code == 409
         )
 
 
-def test_autonomy_and_telegram_normalized_stub() -> None:
+def test_autonomy_and_telegram_normalized_input() -> None:
     with TestClient(create_app()) as client:
         assert (
             client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": 20}).status_code
             == 200
         )
-        assert client.get("/api/shop/state").json()["autonomy"]["max_auto_shift_mins"] == 20
+        assert wait_ready(client, 1)["autonomy"]["max_auto_shift_mins"] == 20
         assert (
             client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": -1}).status_code
             == 422

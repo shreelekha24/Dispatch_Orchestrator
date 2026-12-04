@@ -30,7 +30,7 @@ Unimplemented items must not be claimed in the demo. Preserve adapter interfaces
 
 - Frontend: Next.js (App Router), TypeScript, Tailwind, @dnd-kit custom Gantt timeline. Native WebSockets connect directly to Render using `NEXT_PUBLIC_WS_URL`.
 - Backend: FastAPI (`uvicorn --workers 1`), LangGraph, LangChain, OR-Tools, pydantic v2, SQLAlchemy, LightGBM. Avoid torch/transformers; deployment RAM budget is 512 MB.
-- LLM: provider-agnostic adapter supporting Gemini/Groq failover and deterministic templates. All calls retain AGENTS.md timeout, retry, schema-validation and disabled-LLM requirements. Credentials belong in environment variables.
+- LLM: OpenRouter through the official OpenAI Python SDK, with environment-selected primary/fallback models and deterministic templates. This user-approved configuration supersedes the earlier Gemini/Groq integration plan. All calls retain AGENTS.md timeout, retry, schema-validation and disabled-LLM requirements.
 - State: `StateStore` interface backed by Upstash Redis over HTTPS for the deployed prototype. In-memory substitutes may support isolated tests.
 - Database: Supabase PostgreSQL via Supavisor Session Pooler on port 5432, including durable LangGraph checkpoints. Local substitutes must not be represented as the deployed database.
 - Deploy: Vercel (frontend), Render (backend, 512 MB RAM, one worker), plus `docker-compose.yml` for local fallback.
@@ -107,7 +107,7 @@ Maximize `sum (100*R_j + P_j) * y_j`, minus flow time `lambda_j * (end_j - r_j)`
 - COMPLETE marks the job completed with end `max(start_tick + 1, event_tick if supplied else now_tick)`; resources are free from that end onward.
 - OVERRUN adds the reported delay to the active locked end without implicitly advancing the clock. Minute delays round upward to five-minute ticks.
 - The completed-end-at-or-before-now constraint remains mandatory. A same-tick completion whose minimum duration ends in the future cannot produce a valid committed schedule until explicit time catches up; surface structured manager review rather than silently move the clock.
-- The current backend stage uses in-memory storage and deterministic stub intake/approval. These are local prototype substitutes, not the deployed Redis, database, or LangGraph integrations.
+- The current backend stage uses in-memory storage and LangGraph MemorySaver checkpoints. These are local prototype substitutes, not deployed Redis or durable database integrations.
 
 Chaos and event types: `URGENT_WALK_IN`, `PARTS_DELAY`, `NO_SHOW`, `JOB_OVERRUN` (+30 min), `TECH_ABSENT`, `IOT_BAY_BLOCK`. Technician actions: `START`, `COMPLETE`, `ADD_30M_OVERRUN`.
 
@@ -130,7 +130,27 @@ Burst control: coalesce events within a 500 ms debounce window, increment a mono
 
 ## 6. Agents (LangGraph)
 
-Graph: `intake -> triage -> inventory -> risk_gate -> [approval interrupt] -> solver -> explain -> customer`.
+### Approved OpenRouter configuration (2026-12-04)
+
+- This implementation stage uses the official OpenAI Python SDK through `OPENROUTER_BASE_URL`, with explicit `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` settings. No Gemini key is required.
+- `LLM_ENABLED=false` constructs no SDK client and makes no network requests. Missing/blank OpenRouter credentials warn and select deterministic fallback; shell OpenAI credentials are never used.
+- The adapter disables SDK retries and makes at most two total attempts (primary, then fallback). Each has a 3.5-second ceiling inside an eight-second total budget, leaving time for validation. Responses use at most 400 tokens and request disabled reasoning where supported.
+- Strict response-schema validation failure selects the deterministic result immediately. Provider errors, timeouts and rate limits try the configured fallback model first. Logs exclude credentials, input/output bodies and arbitrary exception text.
+
+Graph: `intake -> triage -> inventory -> candidate solve -> risk_gate -> [approval interrupt] -> customer preparation -> atomic commit -> explain`. Candidate solving and customer preparation are side-effect-free with respect to live shop state.
+
+### Approved customer offers and candidate transaction rules (2026-12-04)
+
+- Search up to two individually validated same-day slot choices in chronological order, respecting readiness, skills, efficiency, technician/bay availability, lunch, blocks and the 17:00 horizon. Alternatives are choices, not simultaneous reservations. A rescheduled job's newly valid assignment may be one choice.
+- Fewer than two choices includes a structured `INSUFFICIENT_SAME_DAY_SLOTS` notice with manager follow-up and a `next_day` queue option. Never invent a slot or create a multi-day plan. Zero available slots queues the unscheduled RO automatically.
+- Queued pending ROs retain their IDs and move their ready bound past closing, with a separate deferred reason. Active/completed locks are never queued. Customer replies supply `job_id`, `offer_version` and `option` (1, 2 or `next_day`); `Option 1/2` text is also accepted with job/version. Stale offers return 409.
+- A chosen slot is fixed in a temporary solve snapshot, but stays pending in actual shop state. Independent validation checks original readiness/duration/status, and verifies the exact selected assignment before commit. No booking silently moves after acceptance.
+- The 500 ms queue stages private proposals. Only validated, approved candidates change live shop inputs, clock, version or assignments. Returned POST versions are prospective; committed versions remain monotonic and may jump by the batch size. Rejected proposals do not advance them. Reset immediately invalidates proposals/checkpoints and resets the clock, then replans.
+- MemorySaver stores the candidate and LangGraph interrupt keyed by generated approval ID; customer thread IDs alias that approval. Review metadata lives outside StateStore. Approval uses atomic version and proposal-generation checks; stale approvals return structured 409 `STALE_STATE`. Duplicate resumes cannot commit twice.
+- Edits to parts or priority create a fresh candidate and repeat inventory, solve and risk checks; they never implicitly approve an unseen revised plan. Unknown parts conservatively use OEM availability. Rule-table P50/P80 are documented synthetic estimates, behind an estimator interface.
+- Auto-approval requires no shift above the autonomy threshold, no newly broken existing waiter SLA, no drop-off bump, no specialist parts transfer/backorder or excessive cost, and no relaxed solver policy or locked bay relocation. Paused physical-event proposals require operator action; they are not represented as already committed observations.
+- All node transitions emit AGENT_LOG. A grounded explanation is selected only from exact sentences generated from the diff (including old/new IDs and times); any unrecognized sentence triggers the deterministic template. Schedule publication happens before optional narration.
+- Customer messages and offers are prepared in the private candidate and published after atomic commit. Live Telegram delivery/authentication, trained ML and durable checkpoints remain separate integrations; the current CommsAdapter publishes through the local WebSocket hub.
 
 - **intake**: LLM turns text into `{intent, customer_type, symptoms, vehicle}`. Safety-critical words (overheating, no brakes, no start, EV high-voltage fault) force URGENT_WALK_IN. Fallback: keyword parser.
 - **triage**: duration P50/P80, required skill, bay type, parts list. Rule table first. LightGBM when the model file exists. Label synthetic training data as synthetic.
@@ -138,9 +158,9 @@ Graph: `intake -> triage -> inventory -> risk_gate -> [approval interrupt] -> so
 - **risk_gate**: auto-approve if the largest shift of any existing job is <= 15 minutes, no waiter SLA is broken, no drop-off is bumped, and parts cost is under the threshold. Otherwise `interrupt()` for manager approval.
 - **solver**: runs the solver and commits the schedule and the diff.
 - **explain**: LLM narrates only the facts in the diff. Fallback: template. Reject any output containing a time or job id not in the diff.
-- **customer**: for each bumped job, offer 2 open slots. A reply (for example "Option 2") books the slot and triggers a re-solve.
+- **customer**: for each bumped/rescheduled pending job, offer up to two verified same-day choices under the approved policy above. A slot reply triggers a constrained re-solve; next-day selection queues manager follow-up.
 
-Checkpointer: `AsyncPostgresSaver` backed by Supabase Session Pooler. All steps are logged as `AGENT_LOG`. In-memory checkpoints may be used for isolated tests.
+Checkpointer: `MemorySaver` for the current local implementation, as approved for this task. Deployed durable checkpoints remain planned via `AsyncPostgresSaver` and Supabase Session Pooler. All steps are logged as `AGENT_LOG`.
 
 ## 7. UI spec (Next.js)
 

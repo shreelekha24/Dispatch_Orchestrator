@@ -26,6 +26,10 @@ class Snapshot:
     error: dict | None = None
     history: list[Assignment] = field(default_factory=list)
     committed_blocks: tuple[BayBlock, ...] = ()
+    offers: dict[str, dict] = field(default_factory=dict)
+    deferred: dict[str, dict] = field(default_factory=dict)
+    bookings: dict[str, Assignment] = field(default_factory=dict)
+    customers: dict[str, dict] = field(default_factory=dict)
 
 
 class StateStore(Protocol):
@@ -34,3 +38,4 @@ class StateStore(Protocol):
     async def read(self) -> Snapshot: ...
     async def update(self, change: Callable[[Snapshot], None]) -> Snapshot: ...
     async def commit(self, version: int, result: SolveResult) -> Snapshot | None: ...
+    async def promote(self, version: int, candidate: Snapshot) -> Snapshot | None: ...
