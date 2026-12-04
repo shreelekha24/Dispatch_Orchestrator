@@ -5,7 +5,8 @@ The build specification is [docs/SSOT.md](docs/SSOT.md), and contributor rules
 are in [AGENTS.md](AGENTS.md).
 
 The backend includes the solver, benchmark, seeded shop state, debounced events,
-REST endpoints and WebSocket updates. The frontend is still a placeholder.
+REST endpoints and WebSocket updates. The frontend includes the Manager schedule,
+KPI strip, approval/activity feed and offline mock mode.
 Storage and LangGraph checkpoints are in-memory. Agents perform intake, rule-based
 triage, mock inventory lookup, candidate solving, risk approval, grounded explanations
 and same-day slot offers. OpenRouter is optional; Redis, database persistence and
@@ -65,7 +66,31 @@ This is a local fallback; deployment configuration will follow in a later task.
 `make lint`, `make test`, and `make build` on pushes and pull requests.
 See [HOW_IT_WORKS](docs/HOW_IT_WORKS.md) for the implementation notes.
 
-## Backend core
+## Manager View
+
+Run `make dev` and open http://localhost:3000. For a backend-free preview, open
+http://localhost:3000/?mock=1. The board retains the last valid schedule during
+planning/reconnection and shows a retry banner on API errors. The role selector
+currently keeps the Manager board visible; other role workspaces remain planned.
+
+Defaults are `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` and
+`NEXT_PUBLIC_WS_URL=ws://127.0.0.1:8000`. Put public overrides in
+`frontend/.env.local` and restart Next.js (rebuild for production); the root
+backend environment file is not automatically loaded by Next.js. The state route
+is proxied through Next.js to avoid cross-origin REST configuration; WebSocket
+connections go directly to the backend. Never put secrets in public variables.
+
+The board is read-only in this task. Submit chaos events/approvals through the
+backend API or its Swagger UI. All WebSocket event types trigger state refresh,
+including unversioned approval/agent events; lower state versions are ignored.
+If the backend is restarted and its in-memory version counter resets, reload the
+page to begin a new client session. Scheduled revenue and planned utilization
+are derived from committed assignments, not realized revenue or actual labor.
+
+Run `npm run test --workspace frontend`, `npm run typecheck --workspace frontend`
+and `npm run build` for the frontend checks.
+
+## Backend event examples
 
 The shop starts at 10:30 (tick 30). Send optional `event_tick` integers to
 advance the virtual clock; omitted ticks keep it fixed. Reset returns to tick 30

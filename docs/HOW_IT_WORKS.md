@@ -1,5 +1,12 @@
 # How it works
 
+- [The Manager View](../frontend/src/components/manager.tsx) joins jobs with committed assignments on a CSS Grid bay timeline, with separate technician lunches, blocks, current time and unscheduled work.
+- [Live state](../frontend/src/lib/use-shop.ts) hydrates on mount/reconnect, retries WebSockets with exponential backoff, ignores older versions and retains the last usable schedule.
+- [Backend contracts](../frontend/src/lib/contracts.ts) match the current state endpoint and event envelopes; KPIs distinguish planned utilization and scheduled revenue from actual results.
+- [Mock data](../frontend/src/lib/mock-state.json) is available at `?mock=1`; its schedule and slot choices pass independent backend validation.
+- The frontend proxies only `GET /api/shop/state` to `NEXT_PUBLIC_API_URL` and connects directly to `NEXT_PUBLIC_WS_URL/ws`; no secret values are bundled.
+- Tests cover version ordering, equal-version approval refreshes, tick clipping, KPI joins, nullable notices, and fixture parity with the live backend.
+
 - [The OpenRouter adapter](../backend/app/llm/adapter.py) loads explicit environment settings and guards empty keys before constructing the official SDK client.
 - Disabled mode makes no network calls; enabled mode shares an eight-second budget across primary and fallback attempts with strict JSON response validation.
 - [Offline adapter tests](../backend/tests/test_llm_adapter.py) cover credential isolation, 429/timeouts, double failures, invalid output, cancellation and client cleanup.

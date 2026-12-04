@@ -15,6 +15,7 @@ dev:
 
 test:
 	"$(PYTHON)" -m pytest
+	npm run test --workspace frontend
 
 lint:
 	"$(PYTHON)" -m ruff check backend benchmarks

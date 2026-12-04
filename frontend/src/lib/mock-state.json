@@ -1,0 +1,743 @@
+{
+  "jobs": [
+    {
+      "id": "RO-01",
+      "skills": [
+        "LUBE"
+      ],
+      "duration_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 200,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-01",
+        "tech_id": "T5",
+        "bay_id": "B1",
+        "start_tick": 22,
+        "end_tick": 36
+      },
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-02",
+      "skills": [
+        "BRAKES"
+      ],
+      "duration_ticks": 14,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 300,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-02",
+        "tech_id": "T2",
+        "bay_id": "B2",
+        "start_tick": 22,
+        "end_tick": 36
+      },
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-03",
+      "skills": [
+        "TRANSMISSION"
+      ],
+      "duration_ticks": 24,
+      "bay_type": "HEAVY_LIFT",
+      "tier": "dropoff",
+      "revenue": 600,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "in_progress",
+      "locked": {
+        "job_id": "RO-03",
+        "tech_id": "T3",
+        "bay_id": "B6",
+        "start_tick": 18,
+        "end_tick": 42
+      },
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-04",
+      "skills": [
+        "LUBE"
+      ],
+      "duration_ticks": 6,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 80,
+      "ready_tick": 24,
+      "promised_tick": 42,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-05",
+      "skills": [
+        "ENGINE"
+      ],
+      "duration_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 250,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-06",
+      "skills": [
+        "LUBE"
+      ],
+      "duration_ticks": 6,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 90,
+      "ready_tick": 28,
+      "promised_tick": 46,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-07",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "duration_ticks": 18,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 450,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-08",
+      "skills": [
+        "EV"
+      ],
+      "duration_ticks": 12,
+      "bay_type": "EV_CHARGER",
+      "tier": "waiter",
+      "revenue": 400,
+      "ready_tick": 30,
+      "promised_tick": 54,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-09",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "duration_ticks": 12,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 300,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-10",
+      "skills": [
+        "LUBE"
+      ],
+      "duration_ticks": 8,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 120,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-11",
+      "skills": [
+        "BRAKES"
+      ],
+      "duration_ticks": 14,
+      "bay_type": "STANDARD",
+      "tier": "waiter",
+      "revenue": 400,
+      "ready_tick": 48,
+      "promised_tick": 56,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-12",
+      "skills": [
+        "EV"
+      ],
+      "duration_ticks": 16,
+      "bay_type": "EV_CHARGER",
+      "tier": "dropoff",
+      "revenue": 500,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-13",
+      "skills": [
+        "ENGINE"
+      ],
+      "duration_ticks": 18,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 450,
+      "ready_tick": 54,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-14",
+      "skills": [
+        "SUSPENSION"
+      ],
+      "duration_ticks": 18,
+      "bay_type": "HEAVY_LIFT",
+      "tier": "dropoff",
+      "revenue": 500,
+      "ready_tick": 0,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": false
+    },
+    {
+      "id": "RO-15",
+      "skills": [
+        "TRANSMISSION"
+      ],
+      "duration_ticks": 18,
+      "bay_type": "STANDARD",
+      "tier": "dropoff",
+      "revenue": 0,
+      "ready_tick": 318,
+      "promised_tick": 108,
+      "status": "pending",
+      "locked": null,
+      "oem_backorder": true
+    }
+  ],
+  "technicians": [
+    {
+      "id": "T1",
+      "skills": [
+        "TRANSMISSION",
+        "ENGINE",
+        "LUBE",
+        "EV",
+        "BRAKES"
+      ],
+      "efficiency_percent": 85,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 45,
+      "break_end": 66,
+      "break_duration": 9,
+      "absent": false
+    },
+    {
+      "id": "T2",
+      "skills": [
+        "ENGINE",
+        "LUBE",
+        "BRAKES",
+        "SUSPENSION"
+      ],
+      "efficiency_percent": 95,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 45,
+      "break_end": 66,
+      "break_duration": 9,
+      "absent": false
+    },
+    {
+      "id": "T3",
+      "skills": [
+        "LUBE",
+        "BRAKES",
+        "TRANSMISSION"
+      ],
+      "efficiency_percent": 100,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 51,
+      "break_end": 72,
+      "break_duration": 9,
+      "absent": false
+    },
+    {
+      "id": "T4",
+      "skills": [
+        "LUBE",
+        "BRAKES",
+        "SUSPENSION"
+      ],
+      "efficiency_percent": 105,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 51,
+      "break_end": 72,
+      "break_duration": 9,
+      "absent": false
+    },
+    {
+      "id": "T5",
+      "skills": [
+        "LUBE"
+      ],
+      "efficiency_percent": 115,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 45,
+      "break_end": 66,
+      "break_duration": 9,
+      "absent": false
+    },
+    {
+      "id": "T6",
+      "skills": [
+        "LUBE"
+      ],
+      "efficiency_percent": 115,
+      "shift_start": 0,
+      "shift_end": 108,
+      "break_start": 51,
+      "break_end": 72,
+      "break_duration": 9,
+      "absent": false
+    }
+  ],
+  "bays": [
+    {
+      "id": "B1",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B2",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B3",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B4",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B5",
+      "kind": "STANDARD"
+    },
+    {
+      "id": "B6",
+      "kind": "HEAVY_LIFT"
+    },
+    {
+      "id": "B7",
+      "kind": "HEAVY_LIFT"
+    },
+    {
+      "id": "B8",
+      "kind": "EV_CHARGER"
+    }
+  ],
+  "now_tick": 30,
+  "close_tick": 108,
+  "blocks": [
+    {
+      "bay_id": "B5",
+      "start_tick": 42,
+      "end_tick": 54,
+      "new": true
+    }
+  ],
+  "previous": [
+    {
+      "job_id": "RO-01",
+      "tech_id": "T5",
+      "bay_id": "B1",
+      "start_tick": 22,
+      "end_tick": 36
+    },
+    {
+      "job_id": "RO-02",
+      "tech_id": "T2",
+      "bay_id": "B2",
+      "start_tick": 22,
+      "end_tick": 36
+    },
+    {
+      "job_id": "RO-03",
+      "tech_id": "T3",
+      "bay_id": "B6",
+      "start_tick": 18,
+      "end_tick": 42
+    },
+    {
+      "job_id": "RO-04",
+      "tech_id": "T6",
+      "bay_id": "B3",
+      "start_tick": 30,
+      "end_tick": 37
+    },
+    {
+      "job_id": "RO-05",
+      "tech_id": "T1",
+      "bay_id": "B1",
+      "start_tick": 77,
+      "end_tick": 88
+    },
+    {
+      "job_id": "RO-06",
+      "tech_id": "T1",
+      "bay_id": "B4",
+      "start_tick": 30,
+      "end_tick": 36
+    },
+    {
+      "job_id": "RO-07",
+      "tech_id": "T4",
+      "bay_id": "B7",
+      "start_tick": 30,
+      "end_tick": 49
+    },
+    {
+      "job_id": "RO-08",
+      "tech_id": "T1",
+      "bay_id": "B8",
+      "start_tick": 43,
+      "end_tick": 54
+    },
+    {
+      "job_id": "RO-09",
+      "tech_id": "T4",
+      "bay_id": "B2",
+      "start_tick": 60,
+      "end_tick": 73
+    },
+    {
+      "job_id": "RO-10",
+      "tech_id": "T1",
+      "bay_id": "B1",
+      "start_tick": 36,
+      "end_tick": 43
+    },
+    {
+      "job_id": "RO-11",
+      "tech_id": "T3",
+      "bay_id": "B1",
+      "start_tick": 48,
+      "end_tick": 62
+    },
+    {
+      "job_id": "RO-12",
+      "tech_id": "T1",
+      "bay_id": "B8",
+      "start_tick": 63,
+      "end_tick": 77
+    },
+    {
+      "job_id": "RO-13",
+      "tech_id": "T1",
+      "bay_id": "B1",
+      "start_tick": 88,
+      "end_tick": 104
+    },
+    {
+      "job_id": "RO-14",
+      "tech_id": "T4",
+      "bay_id": "B6",
+      "start_tick": 73,
+      "end_tick": 92
+    }
+  ],
+  "state_version": 0,
+  "fixed_lunches": [],
+  "time_unit": "five_minute_ticks_from_08:00",
+  "schedule": {
+    "state_version": 0,
+    "solve_time_ms": 177.71779999748105,
+    "optimality_gap_pct": 0.42796186328011243,
+    "relaxation_level": 0,
+    "assignments": [
+      {
+        "job_id": "RO-01",
+        "tech_id": "T5",
+        "bay_id": "B1",
+        "start_tick": 22,
+        "end_tick": 36
+      },
+      {
+        "job_id": "RO-02",
+        "tech_id": "T2",
+        "bay_id": "B2",
+        "start_tick": 22,
+        "end_tick": 36
+      },
+      {
+        "job_id": "RO-03",
+        "tech_id": "T3",
+        "bay_id": "B6",
+        "start_tick": 18,
+        "end_tick": 42
+      },
+      {
+        "job_id": "RO-04",
+        "tech_id": "T6",
+        "bay_id": "B3",
+        "start_tick": 30,
+        "end_tick": 37
+      },
+      {
+        "job_id": "RO-05",
+        "tech_id": "T1",
+        "bay_id": "B1",
+        "start_tick": 77,
+        "end_tick": 88
+      },
+      {
+        "job_id": "RO-06",
+        "tech_id": "T1",
+        "bay_id": "B4",
+        "start_tick": 30,
+        "end_tick": 36
+      },
+      {
+        "job_id": "RO-07",
+        "tech_id": "T4",
+        "bay_id": "B7",
+        "start_tick": 30,
+        "end_tick": 49
+      },
+      {
+        "job_id": "RO-08",
+        "tech_id": "T1",
+        "bay_id": "B8",
+        "start_tick": 43,
+        "end_tick": 54
+      },
+      {
+        "job_id": "RO-09",
+        "tech_id": "T4",
+        "bay_id": "B2",
+        "start_tick": 60,
+        "end_tick": 73
+      },
+      {
+        "job_id": "RO-10",
+        "tech_id": "T1",
+        "bay_id": "B1",
+        "start_tick": 36,
+        "end_tick": 43
+      },
+      {
+        "job_id": "RO-11",
+        "tech_id": "T3",
+        "bay_id": "B1",
+        "start_tick": 48,
+        "end_tick": 62
+      },
+      {
+        "job_id": "RO-12",
+        "tech_id": "T1",
+        "bay_id": "B8",
+        "start_tick": 63,
+        "end_tick": 77
+      },
+      {
+        "job_id": "RO-13",
+        "tech_id": "T1",
+        "bay_id": "B1",
+        "start_tick": 88,
+        "end_tick": 104
+      },
+      {
+        "job_id": "RO-14",
+        "tech_id": "T4",
+        "bay_id": "B6",
+        "start_tick": 73,
+        "end_tick": 92
+      }
+    ],
+    "tech_lunches": [
+      {
+        "tech_id": "T1",
+        "start_tick": 54,
+        "end_tick": 63
+      },
+      {
+        "tech_id": "T2",
+        "start_tick": 45,
+        "end_tick": 54
+      },
+      {
+        "tech_id": "T3",
+        "start_tick": 62,
+        "end_tick": 71
+      },
+      {
+        "tech_id": "T4",
+        "start_tick": 51,
+        "end_tick": 60
+      },
+      {
+        "tech_id": "T5",
+        "start_tick": 45,
+        "end_tick": 54
+      },
+      {
+        "tech_id": "T6",
+        "start_tick": 51,
+        "end_tick": 60
+      }
+    ],
+    "bay_blocks": [
+      {
+        "bay_id": "B5",
+        "start_tick": 42,
+        "end_tick": 54,
+        "new": true
+      }
+    ],
+    "unscheduled_ids": [
+      "RO-15"
+    ]
+  },
+  "solving": false,
+  "autonomy": {
+    "max_auto_shift_mins": 15,
+    "auto_approve_parts_usd": 500,
+    "protect_waiter_sla": true
+  },
+  "threads": {
+    "approval-demo": {
+      "status": "pending",
+      "base_version": 0,
+      "review": {
+        "approval_id": "approval-demo",
+        "base_version": 0,
+        "reasons": [
+          "PARTS_TRANSFER_OR_BACKORDER"
+        ],
+        "diff": {
+          "newly_scheduled": [],
+          "bumped": [],
+          "moved": [
+            {
+              "job_id": "RO-11",
+              "old": {
+                "job_id": "RO-11",
+                "tech_id": "T2",
+                "bay_id": "B2",
+                "start_tick": 48,
+                "end_tick": 62
+              },
+              "new": {
+                "job_id": "RO-11",
+                "tech_id": "T2",
+                "bay_id": "B2",
+                "start_tick": 66,
+                "end_tick": 80
+              },
+              "delta_mins": 90
+            }
+          ]
+        },
+        "inventory": [],
+        "estimates": []
+      }
+    }
+  },
+  "messages": [
+    {
+      "job_id": "RO-11",
+      "state_version": 0,
+      "slots": [
+        {
+          "option": 1,
+          "job_id": "RO-11",
+          "tech_id": "T3",
+          "bay_id": "B1",
+          "start_tick": 48,
+          "end_tick": 62
+        },
+        {
+          "option": 2,
+          "job_id": "RO-11",
+          "tech_id": "T2",
+          "bay_id": "B1",
+          "start_tick": 54,
+          "end_tick": 68
+        }
+      ],
+      "notice": null,
+      "next_day_option": "next_day"
+    }
+  ],
+  "error": null,
+  "agent_mode": "langgraph",
+  "offers": {
+    "RO-11": {
+      "job_id": "RO-11",
+      "state_version": 0,
+      "slots": [
+        {
+          "option": 1,
+          "job_id": "RO-11",
+          "tech_id": "T3",
+          "bay_id": "B1",
+          "start_tick": 48,
+          "end_tick": 62
+        },
+        {
+          "option": 2,
+          "job_id": "RO-11",
+          "tech_id": "T2",
+          "bay_id": "B1",
+          "start_tick": 54,
+          "end_tick": 68
+        }
+      ],
+      "notice": null,
+      "next_day_option": "next_day"
+    }
+  },
+  "deferred": {},
+  "customers": {},
+  "storage": "in_memory",
+  "audit": [
+    {
+      "event": "PARTS_DELAY",
+      "proposed_version": 1
+    }
+  ],
+  "execution_history": []
+}
