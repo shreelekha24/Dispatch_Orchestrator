@@ -39,7 +39,7 @@ export function Approval({id, thread, version, mock, refresh}: {
       refresh();
     } finally { setBusy(false); }
   };
-  return <details className="approval-thread" open={pending}><summary><span className={"thread-state " + (stale ? "stale" : thread.status)}>
+  return <details className="approval-thread" open={pending && !stale}><summary><span className={"thread-state " + (stale ? "stale" : thread.status)}>
     {stale ? "Stale / Superseded" : thread.status}</span> {id}</summary>
     <p>Snapshot v{thread.base_version}</p>
     {thread.review?.reasons.map(r => <span className="reason" key={r}>{r.replaceAll("_"," ")}</span>)}

@@ -6,6 +6,7 @@ import type { Assignment, FeedEvent, Json, ShopState, Slot } from "../lib/contra
 import { clock, eventDetail, interval, metrics, scheduleOf } from "../lib/state";
 import { Approval, ShopControls } from "./controls";
 import { useShop } from "../lib/use-shop";
+import { groupApprovalThreads } from "../lib/controls";
 import { CustomerView } from "./customer";
 import { TechnicianView } from "./technician";
 
@@ -137,12 +138,17 @@ function SlotMessage({message}: {message: Record<string, Json>}) {
   </div>;
 }
 function Terminal({state, events, mock, refresh}: {state: ShopState | null; events: FeedEvent[]; mock: boolean; refresh: () => void}) {
+  const { active, past } = groupApprovalThreads(state?.threads ?? {}, state?.state_version ?? 0);
   return <section className="panel terminal"><div className="panel-heading"><div><p className="eyebrow">DECISIONS, EXPLAINED</p><h2>Agent activity</h2></div><span className="terminal-label">● EVENT STREAM</span></div>
     <div className="terminal-content">
-      <div className="review-column"><h3>Approval threads</h3>
-        {Object.entries(state?.threads ?? {}).length ? Object.entries(state!.threads).map(([id, thread]) =>
+      <div className="review-column" role="region" aria-label="Approval threads and customer messages" tabIndex={0}><h3>Approval threads</h3>
+        {active.length ? active.map(([id, thread]) =>
           <Approval key={id} id={id} thread={thread} version={state!.state_version} mock={mock} refresh={refresh} />
-        ) : <p className="muted">No approval threads.</p>}
+        ) : <p className="muted">No current pending approvals.</p>}
+        {past.length > 0 && <details className="past-threads"><summary>Past threads ({past.length})</summary>
+          {past.map(([id, thread]) => <Approval key={id} id={id} thread={thread}
+            version={state!.state_version} mock={mock} refresh={refresh} />)}
+        </details>}
         <h3>Customer messages</h3>{state?.messages.length ? state.messages.slice(-20).map((m, i) => <div className="customer-message" key={i}><SlotMessage message={m} /></div>) : <p className="muted">No messages yet.</p>}
       </div>
       <div className="log-column" role="log" aria-live="polite" aria-label="Live agent events">

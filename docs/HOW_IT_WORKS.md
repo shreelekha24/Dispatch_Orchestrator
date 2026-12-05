@@ -1,5 +1,9 @@
 # How it works
 
+- Manager approval threads now put current pending reviews first, newest-first by numeric approval ID, with resolved/stale reviews in collapsed history.
+- The review and event columns each have their own bounded scroll area; the parent no longer clips the grid before child scrolling can take effect.
+- Historical pending-but-stale cards open only on request and retain Reject; approval request payloads and backend behavior are unchanged.
+
 - Pending approval actions and the optional parts editor now appear above schedule diff rows in the Manager activity panel.
 - Approve uses the primary teal style; Reject uses a distinct danger outline. Existing mutation payloads and stale/mock guards are unchanged.
 - The review column has a larger scrollable viewport and bottom padding, with independent review/log scrolling on mobile.

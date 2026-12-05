@@ -16,6 +16,20 @@ export function chaosPayload(type: ChaosType, state: ShopState) {
 export function isStale(thread: Thread, version: number) {
   return thread.base_version < version || ["stale", "superseded"].includes(thread.status);
 }
+/** Backend approval IDs are monotonic; unknown IDs fall back to arrival order. */
+export function groupApprovalThreads(threads: Record<string, Thread>, version: number) {
+  const numericIds = Object.keys(threads).every(id => /^approval-(\d+)$/.test(id));
+  const newest = Object.entries(threads).map(([id, thread], index) => ({ id, thread, index }))
+    .sort((a, b) => {
+      const left = /^approval-(\d+)$/.exec(a.id), right = /^approval-(\d+)$/.exec(b.id);
+      return numericIds && left && right ? Number(right[1]) - Number(left[1]) : b.index - a.index;
+    });
+  const active: [string, Thread][] = [], past: [string, Thread][] = [];
+  for (const { id, thread } of newest) {
+    (thread.status === "pending" && !isStale(thread, version) ? active : past).push([id, thread]);
+  }
+  return { active, past };
+}
 export function decisionPayload(decision: "approve" | "reject") { return { decision }; }
 export function intakeParts(thread: Thread): string {
   return (thread.review?.inventory ?? []).flatMap(row => {

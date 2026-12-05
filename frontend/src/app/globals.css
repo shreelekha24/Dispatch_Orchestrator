@@ -577,18 +577,30 @@ select {
   display:grid;
   grid-template-columns:1fr 1.6fr;
   border-top:1px solid var(--line);
-  max-height:640px;
-  overflow:hidden
+  align-items:start;
+  min-height:0;
+  overflow:visible
 }
+.panel.terminal { overflow: visible; }
+.past-threads > summary { color: var(--muted); padding: 8px 0; }
+.review-column:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .review-column {
   padding:16px 24px 48px;
   overflow-y:auto;
   min-height:0;
+  min-width:0;
+  max-height:560px;
+  scrollbar-gutter:stable;
+  scrollbar-color:#90aaa4 #f2f6f4;
   border-right:1px solid var(--line)
 }
 .log-column {
   overflow-y:auto;
   min-height:0;
+  min-width:0;
+  max-height:560px;
+  scrollbar-gutter:stable;
+  scrollbar-color:#90aaa4 #f2f6f4;
   background:#f8faf9;
   padding:16px 22px;
   font-family:Consolas,monospace;
@@ -860,7 +872,7 @@ select {
   }
   .terminal-content {
     grid-template-columns:1fr;
-    max-height:500px
+    max-height:none
   }
   .review-column {
     border-right:0

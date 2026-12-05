@@ -1,11 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { groupApprovalThreads } from "../src/lib/controls.ts";
+import type { Thread } from "../src/lib/contracts.ts";
 import { slotReply, technicianRequest, customerOwns } from "../src/lib/roles.ts";
 import { chaosPayload, decisionPayload, isStale, mutate, MutationError, presets } from "../src/lib/controls.ts";
 import { readFileSync } from "node:fs";
 import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion, eventDetail } from "../src/lib/state.ts";
 
 const fixture = decodeState(JSON.parse(readFileSync(new URL("../src/lib/mock-state.json", import.meta.url), "utf8")));
+
+test("fourteen old approvals cannot bury current pending threads", () => {
+  const threads: Record<string, Thread> = {};
+  for (let i = 1; i <= 14; i++) threads["approval-" + i] = {
+    status: i % 2 ? "stale" : "committed", base_version: 0,
+  };
+  threads["approval-16"] = {status:"pending",base_version:5};
+  threads["approval-15"] = {status:"pending",base_version:5};
+  threads["approval-17"] = {status:"pending",base_version:4};
+  const result = groupApprovalThreads(threads,5);
+  assert.deepEqual(result.active.map(([id]) => id),["approval-16","approval-15"]);
+  assert.deepEqual(result.past.slice(0,3).map(([id]) => id),["approval-17","approval-14","approval-13"]);
+  assert.equal(result.past.length,15);
+  assert.equal(threads["approval-17"].status,"pending");
+});
+test("thread grouping handles empty and nonnumeric fixture IDs", () => {
+  assert.deepEqual(groupApprovalThreads({},0),{active:[],past:[]});
+  const result=groupApprovalThreads({
+    first:{status:"pending",base_version:0},second:{status:"pending",base_version:0},
+  },0);
+  assert.deepEqual(result.active.map(([id])=>id),["second","first"]);
+});
 
 test("slot chips carry exact job, option and offer version", () => {
   const offer = Object.values(fixture.offers)[0];
