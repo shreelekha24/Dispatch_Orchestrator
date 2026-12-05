@@ -36,6 +36,16 @@ export function decodeEvent(raw: string): WireEvent {
 export function eventVersion(event: WireEvent): number | null {
   return typeof event.payload.state_version === "number" ? event.payload.state_version : null;
 }
+/** Every event gets a meaningful summary, including explanation-only AGENT_LOGs. */
+export function eventDetail(event: WireEvent): string {
+  for (const key of ["explanation", "node", "message", "event", "status", "code"]) {
+    const value = event.payload[key];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  if (typeof event.payload.state_version === "number") return `Shop version ${event.payload.state_version}`;
+  if (typeof event.payload.approval_id === "string") return `Approval ${event.payload.approval_id}`;
+  return event.type.replaceAll("_", " ").toLowerCase();
+}
 export function clock(tick: number): string {
   const minutes = 480 + tick * 5;
   return `${Math.floor(minutes / 60).toString().padStart(2, "0")}:${(minutes % 60).toString().padStart(2, "0")}`;

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { Assignment, FeedEvent, Json, ShopState, Slot } from "../lib/contracts";
-import { clock, interval, metrics, scheduleOf } from "../lib/state";
+import { clock, eventDetail, interval, metrics, scheduleOf } from "../lib/state";
+import { Approval, ShopControls } from "./controls";
 import { useShop } from "../lib/use-shop";
 
 export function LoadingBoard() {
@@ -17,7 +18,7 @@ export default function ManagerEntry() {
   return <Manager key={params.get("mock") === "1" ? "mock" : "live"} mock={params.get("mock") === "1"} />;
 }
 function Manager({ mock }: { mock: boolean }) {
-  const { state, board, connection, error, events, retry } = useShop(mock);
+  const { state, board, connection, error, events, retry, refresh, clearActivity } = useShop(mock);
   const [role, setRole] = useState("Manager");
   const [selected, select] = useState<Assignment | null>(null);
   const schedule = scheduleOf(board);
@@ -40,6 +41,7 @@ function Manager({ mock }: { mock: boolean }) {
       {mock && <div className="mock-notice">DEMO MODE <span>Illustrative shop snapshot · no backend connection</span><Link href="/">Switch to live →</Link></div>}
       {error && <div className="error" role="alert">{error} <button onClick={retry}>Retry connection</button><a href="?mock=1">Open demo</a></div>}
       {state?.error && <div className="error" role="alert">{state.error.code}: {state.error.message}</div>}
+      {state && <ShopControls key={JSON.stringify(state.autonomy)} state={state} mock={mock} refresh={refresh} onReset={clearActivity} />}
       <section className="kpis" aria-label="Shop KPIs">
         <Kpi label="Planned utilization" value={kpi ? kpi.utilization + "%" : "—"} note="Scheduled work / available shift" />
         <Kpi label="Scheduled ROs" value={kpi?.scheduled ?? "—"} note={`${kpi?.unscheduled ?? "—"} awaiting a slot`} />
@@ -96,7 +98,7 @@ function Manager({ mock }: { mock: boolean }) {
           const job = board?.jobs.find(j => j.id === id);
           return <div className="waiting-job" key={id}><strong>{id}</strong><span>{job?.skills.join(" / ") ?? "Unknown RO"}</span><small>{state?.deferred[id] ? "Manager follow-up" : job?.oem_backorder ? "OEM backorder" : "Unscheduled"}</small></div>;
         }) : <p className="muted">{schedule ? "Every repair order has a slot." : "Waiting for schedule."}</p>}</div></section>
-      <Terminal state={state} events={events} />
+      <Terminal state={state} events={events} mock={mock} refresh={refresh} />
       <footer className="page-footer">TEK-QUBIT <span>Autonomous Appointment & Dispatch Orchestrator</span><span>Manager workspace</span></footer>
     </main>
     {selected && <div className="modal-backdrop" onClick={() => select(null)}><section className="job-detail" role="dialog" aria-modal="true" aria-label="Repair order details" onClick={e => e.stopPropagation()}>
@@ -128,17 +130,17 @@ function SlotMessage({message}: {message: Record<string, Json>}) {
     {message.notice != null ? <Detail value={message.notice} /> : !slots.length ? <Detail value={message.text ?? message.message ?? message} /> : null}
   </div>;
 }
-function Terminal({state, events}: {state: ShopState | null; events: FeedEvent[]}) {
+function Terminal({state, events, mock, refresh}: {state: ShopState | null; events: FeedEvent[]; mock: boolean; refresh: () => void}) {
   return <section className="panel terminal"><div className="panel-heading"><div><p className="eyebrow">DECISIONS, EXPLAINED</p><h2>Agent activity</h2></div><span className="terminal-label">● EVENT STREAM</span></div>
     <div className="terminal-content">
       <div className="review-column"><h3>Approval threads</h3>
-        {Object.entries(state?.threads ?? {}).length ? Object.entries(state!.threads).map(([id, thread]) => <details key={id} open={thread.status === "pending"}><summary><span className={"thread-state " + thread.status}>{thread.status}</span> {id}</summary>
-          <p>Snapshot v{thread.base_version}</p>{thread.review?.reasons.map(r => <span className="reason" key={r}>{r.replaceAll("_", " ")}</span>)}
-          {thread.review?.diff && <pre>{JSON.stringify(thread.review.diff, null, 2)}</pre>}</details>) : <p className="muted">No approval threads.</p>}
+        {Object.entries(state?.threads ?? {}).length ? Object.entries(state!.threads).map(([id, thread]) =>
+          <Approval key={id} id={id} thread={thread} version={state!.state_version} mock={mock} refresh={refresh} />
+        ) : <p className="muted">No approval threads.</p>}
         <h3>Customer messages</h3>{state?.messages.length ? state.messages.slice(-20).map((m, i) => <div className="customer-message" key={i}><SlotMessage message={m} /></div>) : <p className="muted">No messages yet.</p>}
       </div>
       <div className="log-column" role="log" aria-live="polite" aria-label="Live agent events">
-        {events.length ? events.map(event => <details key={event.id}><summary><time>{event.received}</time><b>{event.type}</b><span>{String(event.payload.node ?? event.payload.message ?? event.payload.state_version ?? "")}</span></summary><pre>{JSON.stringify(event.payload, null, 2)}</pre></details>) : <p className="muted">Listening for solver and agent events…</p>}
+        {events.length ? events.map(event => <details key={event.id}><summary><time>{event.received}</time><b>{event.type}</b><span>{eventDetail(event)}</span></summary><pre>{JSON.stringify(event.payload, null, 2)}</pre></details>) : <p className="muted">Listening for solver and agent events…</p>}
         {state?.audit.slice().reverse().map((a, i) => <div className="audit" key={i}><span>QUEUED</span><b>{a.event}</b><span>proposal v{a.proposed_version}</span></div>)}
       </div>
     </div></section>;

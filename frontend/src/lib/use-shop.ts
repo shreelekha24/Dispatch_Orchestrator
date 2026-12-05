@@ -13,6 +13,9 @@ export function useShop(mock: boolean) {
   const [retryCount, setRetry] = useState(0);
   const retry = useCallback(() => setRetry(n => n + 1), []);
   const eventId = useRef(0);
+  const refreshRef = useRef<() => void>(() => {});
+  const refresh = useCallback(() => refreshRef.current(), []);
+  const clearActivity = useCallback(() => setEvents([]), []);
 
   useEffect(() => {
     if (mock) return;
@@ -26,6 +29,7 @@ export function useShop(mock: boolean) {
       if (inFlight) { again = true; return; }
       inFlight = true;
       const startedEpoch = epoch;
+      const requestedVersion = minimumVersion;
       const controller = new AbortController();
       controllers.add(controller);
       const timeout = setTimeout(() => controller.abort(), 8000);
@@ -36,7 +40,11 @@ export function useShop(mock: boolean) {
         const incoming = decodeState(await response.json());
         if (!alive || startedEpoch !== epoch) { again = true; return; }
         if (incoming.state_version < minimumVersion) {
-          setError("An older snapshot was ignored. If the backend restarted, reload this page.");
+          // A newer WebSocket commit can overtake an already-running GET during reset.
+          // Discard that ordinary race silently; only a genuine version rollback is an error.
+          if (incoming.state_version < requestedVersion) {
+            setError("An older snapshot was ignored. If the backend restarted, reload this page.");
+          }
           return;
         }
         minimumVersion = Math.max(minimumVersion, incoming.state_version);
@@ -53,6 +61,7 @@ export function useShop(mock: boolean) {
         if (alive && again) { again = false; void refresh(); }
       }
     };
+    refreshRef.current = () => { void refresh(); };
     const connect = () => {
       if (!alive) return;
       try {
@@ -99,5 +108,5 @@ export function useShop(mock: boolean) {
       if (socket) { socket.onclose = null; socket.close(); }
     };
   }, [mock, retryCount]);
-  return { state, board, connection, error, events, retry };
+  return { state, board, connection, error, events, retry, refresh, clearActivity };
 }

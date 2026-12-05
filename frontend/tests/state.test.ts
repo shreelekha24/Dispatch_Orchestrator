@@ -1,9 +1,46 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { chaosPayload, decisionPayload, isStale, mutate, MutationError, presets } from "../src/lib/controls.ts";
 import { readFileSync } from "node:fs";
-import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion } from "../src/lib/state.ts";
+import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion, eventDetail } from "../src/lib/state.ts";
 
 const fixture = decodeState(JSON.parse(readFileSync(new URL("../src/lib/mock-state.json", import.meta.url), "utf8")));
+
+test("pure approvals omit all edit fields", () => {
+  assert.deepEqual(decisionPayload("approve"), {decision:"approve"});
+  assert.deepEqual(decisionPayload("reject"), {decision:"reject"});
+});
+test("all chaos presets use current tick and null unused identifiers", () => {
+  assert.equal(presets.length, 6);
+  for (const p of presets) {
+    const body = chaosPayload(p.type,fixture);
+    assert.equal(body.event_tick,fixture.now_tick);
+    if (p.type !== "TECH_ABSENT") assert.equal(body.tech_id,null);
+    if (p.type !== "IOT_BAY_BLOCK") assert.equal(body.bay_id,null);
+    if (p.type === "URGENT_WALK_IN") assert.equal(body.job_id,null);
+  }
+});
+test("stale and superseded reviews cannot be approved", () => {
+  assert.ok(isStale({status:"pending",base_version:1},2));
+  assert.ok(isStale({status:"superseded",base_version:2},2));
+  assert.equal(isStale({status:"pending",base_version:2},2),false);
+});
+test("mock mutation guard prevents requests", async () => {
+  await assert.rejects(() => mutate("/api/shop/reset","POST",{},true),
+    (e: unknown) => e instanceof MutationError && e.code === "MOCK_MODE");
+});
+test("monotonic reset replaces board without weakening version protection", () => {
+  const changed = {...fixture,state_version:8,schedule:{...scheduleOf(fixture)!,state_version:8}};
+  const reset = {...fixture,state_version:10,schedule:{...scheduleOf(fixture)!,state_version:10}};
+  assert.equal(mergeBoard(changed,reset,8),reset);
+  assert.equal(mergeBoard(reset,changed,10),reset);
+});
+
+test("agent events always have a useful summary", () => {
+  assert.equal(eventDetail({ type: "AGENT_LOG", payload: { explanation: "No assignment changes." } }), "No assignment changes.");
+  assert.equal(eventDetail({ type: "AGENT_LOG", payload: { node: "solve" } }), "solve");
+  assert.equal(eventDetail({ type: "AGENT_LOG", payload: {} }), "agent log");
+});
 
 test("fixture keeps all eight bays, locks, lunches, blocks and approval", () => {
   assert.equal(fixture.bays.length, 8);

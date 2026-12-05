@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     const base = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
-    return [{ source: "/api/shop/state", destination: base + "/api/shop/state" }];
+    return ["shop/state", "shop/reset", "events/chaos", "settings/autonomy", "hitl/:thread/resume"]
+      .map(path => ({ source: "/api/" + path, destination: base + "/api/" + path }));
   },
 };
 

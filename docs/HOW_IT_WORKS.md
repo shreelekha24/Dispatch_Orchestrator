@@ -1,5 +1,11 @@
 # How it works
 
+- Manager activity columns scroll independently with bottom padding so customer messages remain accessible.
+- Event summaries now include explanation-only AGENT_LOG payloads and a nonempty fallback; the timeline has extra right-edge space.
+- Next.js permits the 127.0.0.1 development origin; [Manager controls](../frontend/src/components/controls.tsx) call the live approval, chaos, autonomy and reset routes.
+- Pure approvals send only the decision; stale approvals disable Approve but retain Reject, and intake edits request a fresh solve.
+- Reset requires confirmation, restores the 10:30 seeded day and preserves monotonically increasing versions; demo mode disables every mutation.
+
 - [The Manager View](../frontend/src/components/manager.tsx) joins jobs with committed assignments on a CSS Grid bay timeline, with separate technician lunches, blocks, current time and unscheduled work.
 - [Live state](../frontend/src/lib/use-shop.ts) hydrates on mount/reconnect, retries WebSockets with exponential backoff, ignores older versions and retains the last usable schedule.
 - [Backend contracts](../frontend/src/lib/contracts.ts) match the current state endpoint and event envelopes; KPIs distinguish planned utilization and scheduled revenue from actual results.

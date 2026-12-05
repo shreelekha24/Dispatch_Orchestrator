@@ -80,8 +80,13 @@ backend environment file is not automatically loaded by Next.js. The state route
 is proxied through Next.js to avoid cross-origin REST configuration; WebSocket
 connections go directly to the backend. Never put secrets in public variables.
 
-The board is read-only in this task. Submit chaos events/approvals through the
-backend API or its Swagger UI. All WebSocket event types trigger state refresh,
+Open Shop controls for six chaos presets, autonomy guardrails and a confirmed
+reset. Agent activity offers Approve/Reject, readable schedule diffs and intake-only
+Edit & Re-solve. Pure approvals send only the decision. Stale candidates disable
+Approve but remain rejectable while the backend marks them pending. Mock mode
+disables all mutations. Reset restores the 10:30 baseline and keeps versions
+increasing; historical thread entries may remain marked stale, never pending.
+All WebSocket event types trigger state refresh,
 including unversioned approval/agent events; lower state versions are ignored.
 If the backend is restarted and its in-memory version counter resets, reload the
 page to begin a new client session. Scheduled revenue and planned utilization
