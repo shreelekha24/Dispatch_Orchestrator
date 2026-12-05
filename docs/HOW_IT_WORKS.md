@@ -1,5 +1,9 @@
 # How it works
 
+- Pending approval actions and the optional parts editor now appear above schedule diff rows in the Manager activity panel.
+- Approve uses the primary teal style; Reject uses a distinct danger outline. Existing mutation payloads and stale/mock guards are unchanged.
+- The review column has a larger scrollable viewport and bottom padding, with independent review/log scrolling on mobile.
+
 - Customer and Technician markup now uses scoped form fields, bordered sub-cards, metadata chips and tier-accented job cards in the existing Manager palette.
 - The action-time input pairs its numeric tick with a readable shop-clock output; chat and slot buttons share visible focus and disabled states.
 - Shared avatar and footer labels reflect the selected role. This polish changes presentation only, preserving request payloads and state handling.

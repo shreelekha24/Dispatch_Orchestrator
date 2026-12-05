@@ -19,7 +19,7 @@ export function Approval({id, thread, version, mock, refresh}: {
   id: string; thread: Thread; version: number; mock: boolean; refresh: () => void;
 }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
-  const [conflict, setConflict] = useState(false), [editing, setEditing] = useState(false);
+  const [conflict, setConflict] = useState(false), [editing, setEditing] = useState(true);
   const [parts, setParts] = useState(() => intakeParts(thread)), [priority, setPriority] = useState("");
   const stale = isStale(thread, version) || conflict;
   const pending = thread.status === "pending";
@@ -39,27 +39,27 @@ export function Approval({id, thread, version, mock, refresh}: {
       refresh();
     } finally { setBusy(false); }
   };
-  return <details open={pending}><summary><span className={"thread-state " + (stale ? "stale" : thread.status)}>
+  return <details className="approval-thread" open={pending}><summary><span className={"thread-state " + (stale ? "stale" : thread.status)}>
     {stale ? "Stale / Superseded" : thread.status}</span> {id}</summary>
     <p>Snapshot v{thread.base_version}</p>
     {thread.review?.reasons.map(r => <span className="reason" key={r}>{r.replaceAll("_"," ")}</span>)}
-    {thread.review?.diff && <><DiffRows diff={thread.review.diff}/><details><summary>Inspect JSON</summary><pre>{JSON.stringify(thread.review.diff,null,2)}</pre></details></>}
     {pending && <div className="approval-actions">
-      <button disabled={mock || busy || stale} onClick={() => void run(decisionPayload("approve"))}>Approve</button>
-      <button disabled={mock || busy} onClick={() => void run(decisionPayload("reject"))}>Reject</button>
-      {editable && <button disabled={mock || busy || stale} onClick={() => setEditing(!editing)}>Edit &amp; Re-solve</button>}
+      <button className="approve-primary" disabled={mock || busy || stale} onClick={() => void run(decisionPayload("approve"))}>Approve</button>
+      <button className="reject-secondary" disabled={mock || busy} onClick={() => void run(decisionPayload("reject"))}>Reject</button>
+      {editable && <button disabled={mock || busy || stale} onClick={() => setEditing(!editing)}>{editing ? "Hide parts editor" : "Edit Parts"}</button>}
     </div>}
     {pending && stale && <p>This candidate is no longer current. Reject it, then submit a fresh request.</p>}
     {mock && <p>Demo mode: mutations are disabled.</p>}
-    {editing && <form className="edit-form" onSubmit={e => {e.preventDefault(); void run({
+    {pending && editable && editing && <form className="edit-form" onSubmit={e => {e.preventDefault(); void run({
       decision:"edit", modified_parts:parts.split(",").map(p => p.trim()).filter(Boolean),
       ...(priority ? {priority_override:priority} : {}),
     });}}>
       <label>Replacement parts (comma separated)<input value={parts} onChange={e => setParts(e.target.value)}/></label>
       <label>Priority<select value={priority} onChange={e => setPriority(e.target.value)}><option value="">Keep current priority</option><option>urgent</option><option>waiter</option><option>dropoff</option></select></label>
-      <button disabled={busy || mock}>Submit edits for review</button>
+      <button disabled={busy || mock || stale}>Submit edits for review</button>
     </form>}
     {message && <p role="status">{message}</p>}
+    {thread.review?.diff && <><DiffRows diff={thread.review.diff}/><details><summary>Inspect JSON</summary><pre>{JSON.stringify(thread.review.diff,null,2)}</pre></details></>}
   </details>;
 }
 export function ShopControls({state, mock, refresh, onReset}: {

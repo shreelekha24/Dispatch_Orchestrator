@@ -1,4 +1,17 @@
 @import "tailwindcss";
+.approval-thread > .approval-actions { margin: 14px 0; padding: 12px; border: 1px solid #dce5e6; background: #f5f9f7; border-radius: 8px; }
+.approval-actions .approve-primary { background: #167869; border-color: #167869; color: white; font-weight: 600; min-height: 42px; }
+.approval-actions .approve-primary:not(:disabled):hover { background: #105f53; }
+.approval-actions .reject-secondary { border-color: #dbb1aa; color: #a1493e; background: #fff6f4; min-height: 42px; }
+.approval-actions .reject-secondary:not(:disabled):hover { background: #fbe5e0; }
+.approval-thread .edit-form { padding: 14px; border: 1px solid #cfddd6; background: #f8faf9; border-radius: 8px; margin-bottom: 16px; }
+.approval-thread .edit-form input { width: 100%; background: white; min-height: 40px; }
+.approval-thread .edit-form input:focus-visible { outline: 2px solid #167869; outline-offset: 2px; }
+@media(max-width:700px) {
+  .panel.terminal .terminal-content { max-height: none; overflow: visible; }
+  .panel.terminal .review-column { max-height: 70vh; overflow-y: auto; }
+  .panel.terminal .log-column { max-height: 320px; overflow-y: auto; }
+}
 .role-view { padding: 0 24px 28px; }
 .role-view label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; margin: 12px 0; }
 .role-view input,.role-view textarea { border: 1px solid #dce5e6; border-radius: 6px; padding: 10px; background: white; }
@@ -564,11 +577,11 @@ select {
   display:grid;
   grid-template-columns:1fr 1.6fr;
   border-top:1px solid var(--line);
-  max-height:380px;
+  max-height:640px;
   overflow:hidden
 }
 .review-column {
-  padding:8px 24px 36px;
+  padding:16px 24px 48px;
   overflow-y:auto;
   min-height:0;
   border-right:1px solid var(--line)
