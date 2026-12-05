@@ -1,5 +1,12 @@
 # How it works
 
+- [Customer View](../frontend/src/components/customer.tsx) submits intake and versioned slot replies, renders nullable notices and reports conflicts without guessing new availability.
+- [Technician View](../frontend/src/components/technician.tsx) shows shifts, skills, efficiency, lunches and ordered assignments; Start/Complete use the existing action endpoint and +30m uses JOB_OVERRUN.
+- Both roles share the Manager's existing state hook and WebSocket connection; mock mode disables mutations.
+- Manager chaos presets retain all six scenarios and now allow explicit job, bay and technician targets for the demo; unedited approvals remain decision-only.
+- Technician action time is explicitly selected in five-minute ticks; completion requires a tick after start, and pending approvals are resolved from Manager.
+- [Role endpoint tests](../backend/tests/test_role_actions.py) exercise intake, physical actions, disruptions, validation and WebSocket publication.
+
 - Manager activity columns scroll independently with bottom padding so customer messages remain accessible.
 - Event summaries now include explanation-only AGENT_LOG payloads and a nonempty fallback; the timeline has extra right-edge space.
 - Next.js permits the 127.0.0.1 development origin; [Manager controls](../frontend/src/components/controls.tsx) call the live approval, chaos, autonomy and reset routes.

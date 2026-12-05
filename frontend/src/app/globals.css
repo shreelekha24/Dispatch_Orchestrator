@@ -1,4 +1,23 @@
 @import "tailwindcss";
+.role-view { padding: 0 24px 28px; }
+.role-view label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; margin: 12px 0; }
+.role-view input,.role-view textarea { border: 1px solid #dce5e6; border-radius: 6px; padding: 10px; background: white; }
+.role-view textarea { width: 100%; min-height: 100px; resize: vertical; margin-bottom: 12px; }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.role-card { border: 1px solid #dce5e6; border-radius: 8px; padding: 18px; margin: 12px 0; }
+.role-card.in_progress { border-left: 4px solid #167869; }
+.role-card p,.tech-profile p { font-size: 12px; line-height: 1.8; }
+.role-card h3 { color: #172d37; }
+.slot-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.slot-chips small { display: block; color: #687b84; font-size: 10px; margin-top: 5px; }
+.chat-log { max-height: 330px; overflow-y: auto; padding-bottom: 16px; }
+.chat-bubble { background: #e9f3ed; padding: 14px; border-radius: 8px; margin: 10px 0; line-height: 1.7; font-size: 12px; }
+.chat-bubble.incoming { background: #f3f6f5; }
+.chat-bubble small { display: block; color: #687b84; }
+.tech-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; }
+.tech-profile { background: #f3f6f5; border-radius: 8px; padding: 18px; }
+.tech-profile input { max-width: 180px; }
+@media(max-width:700px) { .role-grid { grid-template-columns: 1fr; } .role-view { padding: 0 15px 20px; } .tech-cards { grid-template-columns: 1fr; } }
 .shop-controls { padding: 16px 24px; }
 .shop-controls > summary { cursor: pointer; font-weight: 600; }
 .shop-controls > summary span { font-size: 11px; color: #687b84; margin-left: 12px; }

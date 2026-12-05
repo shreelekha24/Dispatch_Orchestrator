@@ -1,10 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { slotReply, technicianRequest, customerOwns } from "../src/lib/roles.ts";
 import { chaosPayload, decisionPayload, isStale, mutate, MutationError, presets } from "../src/lib/controls.ts";
 import { readFileSync } from "node:fs";
 import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion, eventDetail } from "../src/lib/state.ts";
 
 const fixture = decodeState(JSON.parse(readFileSync(new URL("../src/lib/mock-state.json", import.meta.url), "utf8")));
+
+test("slot chips carry exact job, option and offer version", () => {
+  const offer = Object.values(fixture.offers)[0];
+  const reply = slotReply(fixture,offer,2,"C1");
+  assert.equal(reply.job_id,offer.job_id);
+  assert.equal(reply.offer_version,offer.state_version);
+  assert.equal(reply.option,2);
+  assert.equal(reply.text,"Option 2");
+  assert.equal(slotReply(fixture,offer,"next_day","C1").option,"next_day");
+});
+test("technician actions use existing exact endpoint contracts", () => {
+  const job=fixture.jobs[0];
+  assert.deepEqual(technicianRequest("START",job,"T5",30),{
+    path:"/api/tech/action",body:{action:"START",job_id:job.id,tech_id:"T5",event_tick:30}});
+  assert.equal(technicianRequest("JOB_OVERRUN",job,"T5",30).path,"/api/events/chaos");
+  assert.equal(technicianRequest("JOB_OVERRUN",job,"T5",30).body.delay_minutes,30);
+  assert.equal(technicianRequest("COMPLETE",job,"T5",31).body.event_tick,31);
+});
+test("customer ownership isolates registered repair orders", () => {
+  const state={...fixture,customers:{...fixture.customers,"RO-test":{
+    customer_id:"C2",thread_id:"t",channel:"chat",p50_ticks:4,p80_ticks:6,parts:[]}}};
+  assert.equal(customerOwns(state,"RO-test","C1"),false);
+  assert.equal(customerOwns(state,"RO-test","C2"),true);
+});
 
 test("pure approvals omit all edit fields", () => {
   assert.deepEqual(decisionPayload("approve"), {decision:"approve"});

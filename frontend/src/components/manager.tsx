@@ -6,6 +6,8 @@ import type { Assignment, FeedEvent, Json, ShopState, Slot } from "../lib/contra
 import { clock, eventDetail, interval, metrics, scheduleOf } from "../lib/state";
 import { Approval, ShopControls } from "./controls";
 import { useShop } from "../lib/use-shop";
+import { CustomerView } from "./customer";
+import { TechnicianView } from "./technician";
 
 export function LoadingBoard() {
   return <main className="shell"><p className="eyebrow">TEK-QUBIT / SERVICE OPERATIONS</p>
@@ -37,10 +39,12 @@ function Manager({ mock }: { mock: boolean }) {
           <label className="role-label">View <select aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
             <option>Manager</option><option>Technician</option><option>Customer</option></select></label>
           <span className="avatar">M</span></div></header>
-      {role !== "Manager" && <div className="notice">{role} workspace is planned. The Manager board remains available below.</div>}
+      <div hidden={role !== "Customer"}>{state && <CustomerView state={state} events={events} mock={mock} refresh={refresh}/>}</div>
+      <div hidden={role !== "Technician"}>{state && <TechnicianView state={state} mock={mock} refresh={refresh}/>}</div>
       {mock && <div className="mock-notice">DEMO MODE <span>Illustrative shop snapshot · no backend connection</span><Link href="/">Switch to live →</Link></div>}
       {error && <div className="error" role="alert">{error} <button onClick={retry}>Retry connection</button><a href="?mock=1">Open demo</a></div>}
       {state?.error && <div className="error" role="alert">{state.error.code}: {state.error.message}</div>}
+      <div hidden={role !== "Manager"}>
       {state && <ShopControls key={JSON.stringify(state.autonomy)} state={state} mock={mock} refresh={refresh} onReset={clearActivity} />}
       <section className="kpis" aria-label="Shop KPIs">
         <Kpi label="Planned utilization" value={kpi ? kpi.utilization + "%" : "—"} note="Scheduled work / available shift" />
@@ -99,6 +103,8 @@ function Manager({ mock }: { mock: boolean }) {
           return <div className="waiting-job" key={id}><strong>{id}</strong><span>{job?.skills.join(" / ") ?? "Unknown RO"}</span><small>{state?.deferred[id] ? "Manager follow-up" : job?.oem_backorder ? "OEM backorder" : "Unscheduled"}</small></div>;
         }) : <p className="muted">{schedule ? "Every repair order has a slot." : "Waiting for schedule."}</p>}</div></section>
       <Terminal state={state} events={events} mock={mock} refresh={refresh} />
+      </div>
+      {!state && role !== "Manager" && <div className="board-empty" role="status">Loading the shop. <button onClick={retry}>Retry</button></div>}
       <footer className="page-footer">TEK-QUBIT <span>Autonomous Appointment & Dispatch Orchestrator</span><span>Manager workspace</span></footer>
     </main>
     {selected && <div className="modal-backdrop" onClick={() => select(null)}><section className="job-detail" role="dialog" aria-modal="true" aria-label="Repair order details" onClick={e => e.stopPropagation()}>

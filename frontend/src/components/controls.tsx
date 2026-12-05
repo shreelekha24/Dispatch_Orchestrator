@@ -70,6 +70,9 @@ export function ShopControls({state, mock, refresh, onReset}: {
   const [shift, setShift] = useState(state.autonomy.max_auto_shift_mins);
   const [cost, setCost] = useState(state.autonomy.auto_approve_parts_usd);
   const [protect, setProtect] = useState(state.autonomy.protect_waiter_sla);
+  const [targetJob, setTargetJob] = useState("");
+  const [targetBay, setTargetBay] = useState("B5");
+  const [targetTech, setTargetTech] = useState("");
   const run = async (path: string, method: "POST" | "PATCH", body: unknown, reset = false) => {
     setBusy(true); setMessage("");
     try {
@@ -86,7 +89,18 @@ export function ShopControls({state, mock, refresh, onReset}: {
       {presets.map(p => <button key={p.type} disabled={mock || busy || (
         ["PARTS_DELAY","NO_SHOW","JOB_OVERRUN"].includes(p.type) &&
         !state.jobs.some(j => j.status === (p.type === "JOB_OVERRUN" ? "in_progress" : "pending"))
-      )} onClick={() => void run("/api/events/chaos","POST",chaosPayload(p.type,state))}>{p.label}</button>)}
+      )} onClick={() => {
+        const body = chaosPayload(p.type,state);
+        if (["PARTS_DELAY","NO_SHOW","JOB_OVERRUN"].includes(p.type) && targetJob) body.job_id=targetJob;
+        if (p.type==="IOT_BAY_BLOCK") body.bay_id=targetBay;
+        if (p.type==="TECH_ABSENT" && targetTech) body.tech_id=targetTech;
+        void run("/api/events/chaos","POST",body);
+      }}>{p.label}</button>)}
+    </div><label>Job target (optional)<select value={targetJob} onChange={e=>setTargetJob(e.target.value)}>
+      <option value="">Automatic eligible job</option>{state.jobs.filter(j=>j.status!=="completed").map(j=><option key={j.id} value={j.id}>{j.id} · {j.status}</option>)}
+    </select></label><label>Blocked bay<select value={targetBay} onChange={e=>setTargetBay(e.target.value)}>{state.bays.map(b=><option key={b.id}>{b.id}</option>)}</select></label>
+    <label>Absent technician<select value={targetTech} onChange={e=>setTargetTech(e.target.value)}><option value="">Automatic present technician</option>{state.technicians.map(t=><option key={t.id}>{t.id}</option>)}</select></label>
+    <div>
     </div><p className="muted">Events use current shop time ({clock(state.now_tick)}). Proposals may require approval.</p></section>
     <form onSubmit={e => {e.preventDefault();void run("/api/settings/autonomy","PATCH",{
       max_auto_shift_mins:shift,auto_approve_parts_usd:cost,protect_waiter_sla:protect,

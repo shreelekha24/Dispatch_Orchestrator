@@ -1,0 +1,71 @@
+"use client";
+import { useState } from "react";
+import type { FeedEvent, Offer, ShopState } from "../lib/contracts";
+import { clock, scheduleOf } from "../lib/state";
+import { mutate } from "../lib/controls";
+import { customerOwns, slotReply } from "../lib/roles";
+
+export function CustomerView({state, events, mock, refresh}: {
+  state: ShopState; events: FeedEvent[]; mock: boolean; refresh: () => void;
+}) {
+  const [customer, setCustomer] = useState("C1"), [text, setText] = useState("");
+  const [busy,setBusy] = useState(false), [status,setStatus] = useState("");
+  const [sent,setSent] = useState<{text:string;thread:string}[]>([]);
+  const offers = Object.values(state.offers).filter(o => customerOwns(state,o.job_id,customer));
+  const send = async (body: unknown) => {
+    setBusy(true);
+    try {
+      await mutate("/api/comms/inbound","POST",body,mock);
+      setStatus("Request queued. Your manager may need to approve it before the schedule changes.");
+      refresh(); return true;
+    } catch(error) {
+      setStatus((error instanceof Error ? error.message : "Request failed.") +
+        " Refresh the latest status before retrying. A stale offer cannot be booked.");
+      refresh(); return false;
+    } finally {setBusy(false);}
+  };
+  const choose = (offer: Offer, option: number | "next_day") =>
+    send(slotReply(state,offer,option,customer));
+  const messages = state.messages.filter(m => typeof m.customer_id === "string" ? m.customer_id === customer :
+    typeof m.job_id === "string" && customerOwns(state,m.job_id,customer));
+  const updates = events.filter(e => e.type === "CUSTOMER_MESSAGE" &&
+    (e.payload.customer_id === customer || sent.some(s => s.thread === e.payload.thread_id)));
+  return <section className="panel role-view customer-view"><div className="panel-heading"><div><p className="eyebrow">CUSTOMER CARE</p><h2>Your service visit</h2></div>
+    <label>Demo customer ID<input aria-label="Customer ID" value={customer} maxLength={100} onChange={e => {setCustomer(e.target.value);setSent([]);}}/></label></div>
+    {mock && <p className="notice">Demo mode: chat and slot replies are disabled.</p>}
+    <div className="role-grid"><section><h3>Talk to the service team</h3>
+      <div className="chat-log" role="log" aria-live="polite">
+        {sent.map(s => <p className="chat-bubble" key={s.thread}><strong>You</strong><br/>{s.text}<small>Sent · awaiting dispatch</small></p>)}
+        {messages.map((m,i) => <div className="chat-bubble incoming" key={i}><strong>{String(m.job_id ?? "Service update")}</strong>
+          <p>{String(m.text ?? m.message ?? (m.notice ? "Manager follow-up is available." : "Same-day options are available below."))}</p></div>)}
+        {updates.map(e => <p key={e.id} className="chat-bubble incoming">{String(e.payload.text ?? e.payload.message ?? e.payload.status ?? "Service update received")}</p>)}
+        {!sent.length && !messages.length && <p className="muted">Describe the symptoms. Safety-critical requests are prioritized.</p>}
+      </div>
+      <form onSubmit={async e => {e.preventDefault();const thread="chat-"+crypto.randomUUID();
+        const content=text.trim();if(!content || !customer.trim())return;
+        if(await send({channel:"chat",thread_id:thread,customer_id:customer.trim(),text:content,event_tick:state.now_tick})){
+          setSent(items=>[...items,{text:content,thread}]);setText("");
+        }}}>
+        <label htmlFor="customer-text">Symptoms or service request</label>
+        <textarea id="customer-text" required maxLength={4000} value={text} onChange={e=>setText(e.target.value)} placeholder="My engine is overheating and smoking, pulling in now."/>
+        <button disabled={mock || busy || !customer.trim()}>Send request</button>
+      </form>
+      {status && <p role="status" className="control-result">{status}</p>}
+    </section><section><h3>Your repair orders</h3>
+      {state.jobs.filter(j => state.customers[j.id]?.customer_id === customer).map(j => {
+        const a=scheduleOf(state)?.assignments.find(a=>a.job_id===j.id);
+        return <article className="role-card" key={j.id}><strong>{j.id}</strong><p>{j.skills.join(", ")} · {state.deferred[j.id] ? "Queued for manager follow-up" : j.status}</p>
+          <p>{a ? `${clock(a.start_tick)}–${clock(a.end_tick)} · ${a.bay_id}` : "Awaiting a same-day slot"}</p></article>;
+      })}
+      <h3>Reschedule options</h3>
+      {!offers.length && <p className="muted">No open offers. Your current booking stays in place.</p>}
+      {offers.map(o => <article className="role-card" key={o.job_id}><strong>{o.job_id}</strong>
+        <p>{o.state_version === state.state_version ? "Choose one available option" : "Offer is stale. Ask the manager for refreshed availability."}</p>
+        <div className="slot-chips">{o.slots.map(s => <button key={s.option} disabled={mock || busy || o.state_version !== state.state_version}
+          onClick={()=>void choose(o,s.option)}>Option {s.option} · {clock(s.start_tick)}–{clock(s.end_tick)}<small>{s.bay_id} / {s.tech_id}</small></button>)}
+          {o.next_day_option && <button disabled={mock || busy || o.state_version !== state.state_version} onClick={()=>void choose(o,"next_day")}>Next-day queue<small>Manager follow-up, not a booking</small></button>}
+        </div>
+        {o.notice && <p className="notice">{o.slots.length} same-day choices available. Manager follow-up is required; no next-day time has been booked.</p>}
+      </article>)}
+    </section></div></section>;
+}

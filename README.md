@@ -71,7 +71,21 @@ See [HOW_IT_WORKS](docs/HOW_IT_WORKS.md) for the implementation notes.
 Run `make dev` and open http://localhost:3000. For a backend-free preview, open
 http://localhost:3000/?mock=1. The board retains the last valid schedule during
 planning/reconnection and shows a retry banner on API errors. The role selector
-currently keeps the Manager board visible; other role workspaces remain planned.
+switches Manager, Customer and Technician workspaces using one shared state connection.
+
+Customer chat accepts symptoms and displays versioned same-day slot chips and the
+next-day follow-up option. Choose the matching demo customer ID (this prototype
+has no authentication). Technician cards expose Start, +30m and Complete, with
+an explicit action-time tick field. Complete requires a time after the job's start.
+Actions may pause for manager approval; switch back to Manager to resolve them.
+Mock mode preserves all three views but disables mutations.
+
+For the SSOT demo, send the overheating sentence from Customer, approve in Manager,
+select an active RO for a 90-minute parts delay in Shop controls, use Technician
++30m on another active job, then block a bay. Resolve each pending approval before
+the next scene. Customer slot offers appear for bumped/rescheduled jobs; choose a
+current same-day chip or the explicit next-day queue. A lightly loaded seed does
+not guarantee a bump, and no infeasible offer is fabricated for the demonstration.
 
 Defaults are `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` and
 `NEXT_PUBLIC_WS_URL=ws://127.0.0.1:8000`. Put public overrides in
