@@ -866,3 +866,77 @@ select {
     display:none
   }
 }
+
+/* Role-view polish: scoped controls keep the Manager layout untouched. */
+.role-view .panel-heading { padding: 24px 0; flex-wrap: wrap; }
+.role-view .identity-field { display: flex; flex-direction: column; gap: 7px; margin: 0; min-width: 160px; font-size: 11px; color: var(--muted); }
+.role-view .identity-field input { width: 180px; }
+.role-view .identity-field select { margin: 0; min-height: 42px; }
+.role-view input,.role-view textarea,.role-view select {
+  display: block; border: 1px solid #b8c9c9; border-radius: 8px;
+  padding: 11px 12px; background: #fff; color: var(--ink);
+  font: inherit; line-height: 1.5; box-shadow: 0 1px 2px #17363c05;
+}
+.role-view input:focus-visible,.role-view textarea:focus-visible,.role-view select:focus-visible {
+  outline: 2px solid #258d79; outline-offset: 2px; border-color: #258d79;
+  box-shadow: 0 0 0 4px #258d7914;
+}
+.role-view input::placeholder,.role-view textarea::placeholder { color: #819196; }
+.role-subcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 22px; min-width: 0; }
+.role-subcard>h3 { margin-top: 0; margin-bottom: 18px; color: var(--ink); font-size: 13px; letter-spacing: .5px; }
+.role-subcard>.eyebrow { margin-bottom: 8px; }
+.customer-status { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.role-grid { align-items: start; }
+.role-empty { background: #f6f9f7; border: 1px dashed #cfddda; border-radius: 8px; padding: 22px 18px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.role-empty strong { color: #4a6467; font-weight: 500; }
+.role-view .chat-composer { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.role-view .chat-composer label { display: block; margin: 0; color: var(--ink); font-weight: 500; font-size: 12px; }
+.role-view .chat-composer textarea { width: 100%; min-height: 112px; margin: 0; resize: vertical; }
+.role-view .chat-composer button { align-self: flex-start; margin-top: 4px; min-width: 140px; }
+.role-view button { min-height: 42px; transition: background .15s, border-color .15s, box-shadow .15s; }
+.role-view button:not(:disabled):hover { border-color: #468f80; box-shadow: 0 2px 5px #17363c12; }
+.role-view .role-primary { background: #167869; color: white; border: 1px solid #167869; font-weight: 600; }
+.role-view .role-primary:not(:disabled):hover { background: #105f53; border-color: #105f53; }
+.role-view button:disabled { opacity: 1; color: #94a2a3; background: #f2f5f4; border-color: #e1e8e6; box-shadow: none; }
+.role-view .slot-chips button { text-align: left; border: 1px solid #bad6cc; background: #f1f8f5; color: #246a5a; padding: 13px 15px; border-radius: 9px; flex: 1 1 180px; }
+.role-view .slot-chips button:not(:disabled):hover { background: #e0f1e9; transform: translateY(-1px); }
+.tech-profile { padding: 24px; border: 1px solid var(--line); background: #f8faf9; }
+.tech-identity { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+.tech-identity>strong { font-size: 24px; letter-spacing: -.5px; }
+.shift-badge { display: inline-flex; border: 1px solid #c2dfd0; border-radius: 20px; padding: 5px 10px; background: #e7f5ed; color: #277258; font-size: 11px; }
+.shift-badge.absent { background: #f8e9e4; border-color: #e8c9bf; color: #9a5947; }
+.metadata-chips,.skill-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.metadata-chips { margin-bottom: 15px; }
+.metadata-chips>span { padding: 8px 10px; background: white; border: 1px solid #dce5e6; border-radius: 6px; font-size: 11px; color: var(--muted); }
+.metadata-chips b { color: var(--ink); margin-left: 5px; font-weight: 500; }
+.skill-pills>span { font-size: 9px; letter-spacing: .5px; padding: 5px 8px; border-radius: 4px; background: #eaf0ef; color: #526d6b; }
+.action-clock { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 18px; }
+.role-view .action-clock label { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 10px; font-weight: 500; }
+.action-clock label small { font-weight: 400; color: var(--muted); }
+.action-clock-control { display: flex; align-items: center; gap: 12px; }
+.role-view .action-clock input { width: 110px; }
+.action-clock output { font-size: 20px; color: var(--green); font-variant-numeric: tabular-nums; }
+.action-clock>p { margin-top: 8px; color: var(--muted); font-size: 11px; }
+.tech-cards { margin-top: 20px; align-items: stretch; }
+.tech-job { display: flex; flex-direction: column; gap: 12px; margin: 0; border-top: 3px solid #70a49a; border-left: 1px solid var(--line); }
+.tech-job.tier-waiter { border-top-color: #d1a24a; background: linear-gradient(#fffaf0,white 65%); }
+.tech-job.tier-urgent { border-top-color: #c67469; background: linear-gradient(#fff5f2,white 65%); }
+.tech-job.tier-dropoff { border-top-color: #70a49a; background: linear-gradient(#f3f9f7,white 65%); }
+.tech-job.in_progress { border-left: 1px solid var(--line); box-shadow: 0 0 0 1px #89b6aa; }
+.job-card-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.role-card .job-card-heading h3 { margin: 0; font-size: 16px; text-transform: none; letter-spacing: -.2px; overflow-wrap: anywhere; }
+.bay-chip { border: 1px solid var(--line); background: white; border-radius: 5px; padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+.role-card .job-time { font-size: 17px; font-variant-numeric: tabular-nums; }
+.job-status { color: var(--muted); text-transform: capitalize; }
+.tech-actions { margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.tech-actions button { padding: 9px 6px; font-size: 12px; }
+.role-view .role-warning:not(:disabled) { background: #fff4dc; color: #916b24; border-color: #e4c782; }
+@media(max-width:700px) {
+  .role-view .panel-heading { padding: 20px 0; gap: 18px; }
+  .role-subcard { padding: 18px; }
+  .tech-profile { padding: 18px; }
+  .metadata-chips>span { flex: 1 1 150px; }
+  .role-view .chat-composer button { width: 100%; }
+  .role-view .identity-field { width: 100%; }
+  .role-view .identity-field input { width: 100%; }
+}

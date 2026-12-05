@@ -38,7 +38,7 @@ function Manager({ mock }: { mock: boolean }) {
         <div className="top-actions"><span className={"connection " + connection} role="status"><i />{connection}</span>
           <label className="role-label">View <select aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
             <option>Manager</option><option>Technician</option><option>Customer</option></select></label>
-          <span className="avatar">M</span></div></header>
+          <span className="avatar" aria-label={role + " profile"}>{role[0]}</span></div></header>
       <div hidden={role !== "Customer"}>{state && <CustomerView state={state} events={events} mock={mock} refresh={refresh}/>}</div>
       <div hidden={role !== "Technician"}>{state && <TechnicianView state={state} mock={mock} refresh={refresh}/>}</div>
       {mock && <div className="mock-notice">DEMO MODE <span>Illustrative shop snapshot · no backend connection</span><Link href="/">Switch to live →</Link></div>}
@@ -105,7 +105,7 @@ function Manager({ mock }: { mock: boolean }) {
       <Terminal state={state} events={events} mock={mock} refresh={refresh} />
       </div>
       {!state && role !== "Manager" && <div className="board-empty" role="status">Loading the shop. <button onClick={retry}>Retry</button></div>}
-      <footer className="page-footer">TEK-QUBIT <span>Autonomous Appointment & Dispatch Orchestrator</span><span>Manager workspace</span></footer>
+      <footer className="page-footer">TEK-QUBIT <span>Autonomous Appointment & Dispatch Orchestrator</span><span>{role === "Customer" ? "Customer portal" : role + " workspace"}</span></footer>
     </main>
     {selected && <div className="modal-backdrop" onClick={() => select(null)}><section className="job-detail" role="dialog" aria-modal="true" aria-label="Repair order details" onClick={e => e.stopPropagation()}>
       <button className="close" onClick={() => select(null)} autoFocus>Close ×</button><p className="eyebrow">REPAIR ORDER</p><h2>{selected.job_id}</h2>

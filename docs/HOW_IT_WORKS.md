@@ -1,5 +1,9 @@
 # How it works
 
+- Customer and Technician markup now uses scoped form fields, bordered sub-cards, metadata chips and tier-accented job cards in the existing Manager palette.
+- The action-time input pairs its numeric tick with a readable shop-clock output; chat and slot buttons share visible focus and disabled states.
+- Shared avatar and footer labels reflect the selected role. This polish changes presentation only, preserving request payloads and state handling.
+
 - [Customer View](../frontend/src/components/customer.tsx) submits intake and versioned slot replies, renders nullable notices and reports conflicts without guessing new availability.
 - [Technician View](../frontend/src/components/technician.tsx) shows shifts, skills, efficiency, lunches and ordered assignments; Start/Complete use the existing action endpoint and +30m uses JOB_OVERRUN.
 - Both roles share the Manager's existing state hook and WebSocket connection; mock mode disables mutations.

@@ -21,29 +21,31 @@ export function TechnicianView({state,mock,refresh}: {state:ShopState;mock:boole
   };
   if(!tech)return <section className="panel role-view">No technicians loaded.</section>;
   return <section className="panel role-view"><div className="panel-heading"><div><p className="eyebrow">TECHNICIAN WORKSPACE</p><h2>My workday</h2></div>
-    <label>Technician<select aria-label="Technician" value={tech.id} onChange={e=>setId(e.target.value)}>{state.technicians.map(t=><option key={t.id}>{t.id}</option>)}</select></label></div>
+    <label className="identity-field"><span>Technician</span><select aria-label="Technician" value={tech.id} onChange={e=>setId(e.target.value)}>{state.technicians.map(t=><option key={t.id}>{t.id}</option>)}</select></label></div>
     {mock && <p className="notice">Demo mode: technician actions are disabled.</p>}
-    <div className="tech-profile"><strong>{tech.id} · {tech.absent?"Absent":"On shift"}</strong>
-      <p>{clock(tech.shift_start)}–{clock(tech.shift_end)} · Duration multiplier {tech.efficiency_percent}%</p><p>{tech.skills.join(" · ")}</p>
-      <p>Lunch: {plan?.tech_lunches.filter(l=>l.tech_id===tech.id).map(l=>`${clock(l.start_tick)}–${clock(l.end_tick)}`).join(", ") || "No scheduled lunch"}</p>
-      <label>Action time (5-minute ticks from 08:00)
-        <input type="number" aria-label="Action tick" min={state.now_tick} max={state.close_tick} value={time}
+    <div className="tech-profile"><div className="tech-identity"><strong>{tech.id}</strong><span className={"shift-badge " + (tech.absent ? "absent" : "")}>{tech.absent?"Absent":"On shift"}</span></div>
+      <div className="metadata-chips"><span>Shift <b>{clock(tech.shift_start)}–{clock(tech.shift_end)}</b></span><span>Duration multiplier <b>{tech.efficiency_percent}%</b></span>
+      <span>Lunch <b>{plan?.tech_lunches.filter(l=>l.tech_id===tech.id).map(l=>`${clock(l.start_tick)}–${clock(l.end_tick)}`).join(", ") || "Not scheduled"}</b></span></div>
+      <div className="skill-pills" aria-label="Technician skills">{tech.skills.map(skill=><span key={skill}>{skill}</span>)}</div>
+      <div className="action-clock"><label htmlFor="tech-action-tick">Action time <small>5-minute ticks from 08:00</small></label><div className="action-clock-control">
+        <input id="tech-action-tick" type="number" aria-label="Action tick" min={state.now_tick} max={state.close_tick} value={time}
           onChange={e=>setTick(Math.min(state.close_tick,Math.max(state.now_tick,Number(e.target.value))))}/>
-      </label><p>Action time: {clock(time)}. Changing this field alone does not advance the shop clock.</p>
+        <output htmlFor="tech-action-tick">{clock(time)}</output></div><p>Changing this field alone does not advance the shop clock.</p></div>
     </div>
     {status && <p className="notice" role="status">{status}</p>}
     <div className="tech-cards">{cards.map((a,index)=>{
       const job=state.jobs.find(j=>j.id===a.job_id);if(!job)return null;
       const completionTooEarly=job.locked !== null && time <= job.locked.start_tick;
-      return <article className={"role-card "+job.status} key={job.id}>
+      return <article className={"role-card tech-job tier-"+job.tier+" "+job.status} key={job.id}>
         <span className="eyebrow">{job.status==="in_progress"?"CURRENT JOB":index===0?"FIRST ASSIGNMENT":"SCHEDULED"}</span>
-        <h3>{job.id}</h3><p>{job.skills.join(", ")} · {job.tier} · {job.status}</p>
-        <p>{clock(a.start_tick)}–{clock(a.end_tick)} · {a.bay_id}</p>
-        <div className="approval-actions">
-          <button disabled={mock||busy||state.solving||tech.absent||job.status!=="pending"||time<job.ready_tick}
+        <div className="job-card-heading"><h3>{job.id}</h3><span className="bay-chip">{a.bay_id}</span></div>
+        <p className="job-time">{clock(a.start_tick)}–{clock(a.end_tick)}</p>
+        <div className="skill-pills">{job.skills.map(skill=><span key={skill}>{skill}</span>)}</div><p className="job-status">{job.tier} · {job.status.replaceAll("_"," ")}</p>
+        <div className="approval-actions tech-actions">
+          <button className={job.status==="pending" ? "role-primary" : ""} disabled={mock||busy||state.solving||tech.absent||job.status!=="pending"||time<job.ready_tick}
             onClick={()=>void run("START",job)}>Start</button>
-          <button disabled={mock||busy||state.solving||job.status!=="in_progress"} onClick={()=>void run("JOB_OVERRUN",job)}>+30m</button>
-          <button disabled={mock||busy||state.solving||job.status!=="in_progress"||completionTooEarly} onClick={()=>void run("COMPLETE",job)}>Complete</button>
+          <button className="role-warning" disabled={mock||busy||state.solving||job.status!=="in_progress"} onClick={()=>void run("JOB_OVERRUN",job)}>+30m</button>
+          <button className={job.status==="in_progress" ? "role-primary" : ""} disabled={mock||busy||state.solving||job.status!=="in_progress"||completionTooEarly} onClick={()=>void run("COMPLETE",job)}>Complete</button>
         </div>{completionTooEarly && job.status==="in_progress" && <small>Choose a completion time at least one tick after start.</small>}
       </article>;
     })}</div>{!cards.length && <p className="muted">No assigned jobs for this technician.</p>}
