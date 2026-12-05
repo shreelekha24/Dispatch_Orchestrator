@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { threadBadge } from "../src/lib/controls.ts";
 import { groupApprovalThreads } from "../src/lib/controls.ts";
 import type { Thread } from "../src/lib/contracts.ts";
 import { slotReply, technicianRequest, customerOwns } from "../src/lib/roles.ts";
@@ -8,6 +9,29 @@ import { readFileSync } from "node:fs";
 import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion, eventDetail } from "../src/lib/state.ts";
 
 const fixture = decodeState(JSON.parse(readFileSync(new URL("../src/lib/mock-state.json", import.meta.url), "utf8")));
+
+test("terminal decisions outrank v1 to v2 staleness and remain in history", () => {
+  const threads: Record<string, Thread> = {
+    "approval-1": {status:"committed",base_version:1},
+    "approval-2": {status:"pending",base_version:1},
+    "approval-3": {status:"rejected",base_version:1},
+    "approval-4": {status:"pending",base_version:2},
+    "approval-5": {status:"approved",base_version:1},
+  };
+  assert.equal(threadBadge(threads["approval-1"],2,true).label,"APPROVED");
+  assert.equal(threadBadge(threads["approval-2"],2).label,"STALE / SUPERSEDED");
+  assert.equal(threadBadge(threads["approval-3"],20,true).label,"REJECTED");
+  assert.equal(threadBadge(threads["approval-5"],20).label,"APPROVED");
+  assert.equal(isStale(threads["approval-1"],2),false);
+  assert.equal(isStale(threads["approval-2"],2),true);
+  assert.deepEqual(groupApprovalThreads(threads,2).active.map(([id])=>id),["approval-4"]);
+  assert.equal(groupApprovalThreads(threads,2).past.length,4);
+});
+test("an edited replacement is approved only after commit", () => {
+  assert.equal(threadBadge({status:"superseded",base_version:1},2).label,"STALE / SUPERSEDED");
+  assert.equal(threadBadge({status:"committed",base_version:1},2).label,"APPROVED");
+  assert.equal(threadBadge({status:"failed",base_version:1},2).label,"FAILED");
+});
 
 test("fourteen old approvals cannot bury current pending threads", () => {
   const threads: Record<string, Thread> = {};

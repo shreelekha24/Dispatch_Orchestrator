@@ -1,4 +1,6 @@
 @import "tailwindcss";
+.thread-state.approved { color: #196c59; background: #e6f3ed; border: 1px solid #c7e1d5; border-radius: 4px; padding: 4px 7px; }
+.thread-state.rejected { color: #974e45; background: #fbefec; border: 1px solid #ecd5ce; border-radius: 4px; padding: 4px 7px; }
 .approval-thread > .approval-actions { margin: 14px 0; padding: 12px; border: 1px solid #dce5e6; background: #f5f9f7; border-radius: 8px; }
 .approval-actions .approve-primary { background: #167869; border-color: #167869; color: white; font-weight: 600; min-height: 42px; }
 .approval-actions .approve-primary:not(:disabled):hover { background: #105f53; }

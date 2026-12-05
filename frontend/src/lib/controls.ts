@@ -14,7 +14,18 @@ export function chaosPayload(type: ChaosType, state: ShopState) {
     delay_minutes: type === "PARTS_DELAY" ? 90 : 30, can_move: true, oem_backorder: false };
 }
 export function isStale(thread: Thread, version: number) {
-  return thread.base_version < version || ["stale", "superseded"].includes(thread.status);
+  if (["committed", "approved", "rejected"].includes(thread.status)) return false;
+  return ["stale", "superseded"].includes(thread.status) ||
+    (["pending", "running", "resuming"].includes(thread.status) && thread.base_version < version);
+}
+/** Terminal outcomes outrank both version changes and a previously seen 409. */
+export function threadBadge(thread: Thread, version: number, conflict = false) {
+  if (["committed", "approved"].includes(thread.status)) return { label: "APPROVED", tone: "approved" };
+  if (thread.status === "rejected") return { label: "REJECTED", tone: "rejected" };
+  if (isStale(thread, version) || (conflict && thread.status === "pending")) {
+    return { label: "STALE / SUPERSEDED", tone: "stale" };
+  }
+  return { label: thread.status.toUpperCase(), tone: thread.status };
 }
 /** Backend approval IDs are monotonic; unknown IDs fall back to arrival order. */
 export function groupApprovalThreads(threads: Record<string, Thread>, version: number) {

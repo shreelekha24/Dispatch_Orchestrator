@@ -48,6 +48,80 @@ def small_shop():
     )
 
 
+def test_terminal_outcomes_survive_version_bumps_while_sibling_stays_protected():
+    """The v1 sibling remains rejectable, but cannot overwrite the v2 decision."""
+    with TestClient(create_app(store=InMemoryStateStore(small_shop()))) as client:
+        client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": 20})
+        initial = wait_flow(client)
+        assert initial["state_version"] == 1
+        for name in ("sibling", "selected"):
+            client.post(
+                "/api/comms/inbound",
+                json={
+                    "thread_id": name,
+                    "customer_id": "C1",
+                    "text": "brake rotors",
+                },
+            )
+            wait_flow(client)
+        service = client.app.state.service
+        sibling, selected = service.aliases["sibling"], service.aliases["selected"]
+        reply = client.post(f"/api/hitl/{selected}/resume", json={"decision": "approve"})
+        assert reply.status_code == 202
+        state = client.get("/api/shop/state").json()
+        assert state["state_version"] == 2
+        assert state["threads"][selected]["status"] == "committed"
+        assert state["threads"][sibling]["status"] == "pending"
+        assert state["threads"][sibling]["base_version"] == 1
+        conflict = client.post(f"/api/hitl/{sibling}/resume", json={"decision": "approve"})
+        assert conflict.status_code == 409
+        assert conflict.json()["detail"]["code"] == "STALE_STATE"
+        assert (
+            client.post(f"/api/hitl/{sibling}/resume", json={"decision": "reject"}).status_code
+            == 202
+        )
+        client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": 21})
+        state = approve_all(client)
+        assert state["state_version"] == 3
+        assert state["threads"][selected]["status"] == "committed"
+        assert state["threads"][sibling]["status"] == "rejected"
+
+
+def test_edited_approval_replacement_retains_committed_status():
+    """Editing does not approve the old candidate; the accepted replacement persists."""
+    with TestClient(create_app(store=InMemoryStateStore(small_shop()))) as client:
+        client.post(
+            "/api/comms/inbound",
+            json={
+                "thread_id": "edit-status",
+                "customer_id": "C1",
+                "text": "rotors",
+            },
+        )
+        wait_flow(client)
+        old = client.app.state.service.aliases["edit-status"]
+        assert (
+            client.post(
+                f"/api/hitl/{old}/resume",
+                json={
+                    "decision": "edit",
+                    "modified_parts": ["rotors"],
+                },
+            ).status_code
+            == 202
+        )
+        wait_flow(client)
+        new = client.app.state.service.aliases["edit-status"]
+        assert new != old
+        assert (
+            client.post(f"/api/hitl/{new}/resume", json={"decision": "approve"}).status_code == 202
+        )
+        client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": 20})
+        state = approve_all(client)
+        assert state["threads"][old]["status"] == "superseded"
+        assert state["threads"][new]["status"] == "committed"
+
+
 def test_walkin_disabled_end_to_end():
     with TestClient(create_app(store=InMemoryStateStore(small_shop()))) as client:
         reply = client.post(

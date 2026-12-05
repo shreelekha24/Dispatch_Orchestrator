@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Assignment, Diff, ShopState, Thread } from "../lib/contracts";
 import { clock } from "../lib/state";
-import { chaosPayload, decisionPayload, intakeParts, isStale, mutate, MutationError, presets } from "../lib/controls";
+import { chaosPayload, decisionPayload, intakeParts, mutate, MutationError, presets, threadBadge } from "../lib/controls";
 
 function Where({a}: {a: Assignment}) {
   return <span>{clock(a.start_tick)}–{clock(a.end_tick)} · {a.bay_id} / {a.tech_id}</span>;
@@ -21,7 +21,8 @@ export function Approval({id, thread, version, mock, refresh}: {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [conflict, setConflict] = useState(false), [editing, setEditing] = useState(true);
   const [parts, setParts] = useState(() => intakeParts(thread)), [priority, setPriority] = useState("");
-  const stale = isStale(thread, version) || conflict;
+  const badge = threadBadge(thread, version, conflict);
+  const stale = badge.tone === "stale";
   const pending = thread.status === "pending";
   // Actual intake reviews contain estimator entries; chaos-only reviews contain none.
   const editable = Boolean(thread.review?.estimates.length);
@@ -39,8 +40,8 @@ export function Approval({id, thread, version, mock, refresh}: {
       refresh();
     } finally { setBusy(false); }
   };
-  return <details className="approval-thread" open={pending && !stale}><summary><span className={"thread-state " + (stale ? "stale" : thread.status)}>
-    {stale ? "Stale / Superseded" : thread.status}</span> {id}</summary>
+  return <details className="approval-thread" open={pending && !stale}><summary><span className={"thread-state " + badge.tone}>
+    {badge.label}</span> {id}</summary>
     <p>Snapshot v{thread.base_version}</p>
     {thread.review?.reasons.map(r => <span className="reason" key={r}>{r.replaceAll("_"," ")}</span>)}
     {pending && <div className="approval-actions">

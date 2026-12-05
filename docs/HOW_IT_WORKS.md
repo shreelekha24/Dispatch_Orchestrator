@@ -1,5 +1,9 @@
 # How it works
 
+- Approval badges map backend committed/approved outcomes to APPROVED and retain REJECTED regardless of later shop versions or earlier conflict messages.
+- Version-based staleness applies only to unresolved threads; resolved and stale reviews remain in collapsed history while current pending reviews stay first.
+- Edited proposals retain the existing backend flow: the replaced candidate is superseded, and its successfully committed replacement displays APPROVED.
+
 - Manager approval threads now put current pending reviews first, newest-first by numeric approval ID, with resolved/stale reviews in collapsed history.
 - The review and event columns each have their own bounded scroll area; the parent no longer clips the grid before child scrolling can take effect.
 - Historical pending-but-stale cards open only on request and retain Reject; approval request payloads and backend behavior are unchanged.
