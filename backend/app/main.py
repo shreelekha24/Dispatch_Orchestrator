@@ -110,7 +110,13 @@ def create_app(
         values = policy.model_dump(exclude_none=True)
         if not values:
             raise HTTPException(422, "Supply at least one autonomy setting")
-        return await mutate(lambda state: state.policy.update(values), "AUTONOMY_UPDATED")
+        state = await service().update_policy(values)
+        return {
+            "status": "saved",
+            "state_version": state.shop.state_version,
+            "now_tick": state.shop.now_tick,
+            "autonomy": state.policy,
+        }
 
     @application.post("/api/shop/reset", status_code=202)
     async def reset() -> dict:

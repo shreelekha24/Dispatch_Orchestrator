@@ -113,6 +113,8 @@ Chaos and event types: `URGENT_WALK_IN`, `PARTS_DELAY`, `NO_SHOW`, `JOB_OVERRUN`
 
 Burst control: coalesce events within a 500 ms debounce window, increment a monotonic `state_version`, run one solve.
 
+Risk-threshold settings are metadata, not scheduling events. PATCH autonomy persists immediately, advances the version only on a real change, preserves assignments and broadcasts AUTONOMY_UPDATED through AGENT_LOG for client hydration. It creates no graph run or approval. Existing queued event work is preserved and uses the new policy; old paused approvals remain protected by version checks. The current strict Policy schema contains no hard-constraint settings; unsupported overtime/buffer fields are rejected.
+
 | Endpoint | Purpose |
 |---|---|
 | `GET /health` | Liveness and `state_version` (used to warm Render) |

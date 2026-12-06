@@ -41,6 +41,22 @@ class InMemoryStateStore:
         async with self._lock:
             return deepcopy(self._state)
 
+    async def update_policy(self, values: dict) -> Snapshot:
+        """Persist risk-only metadata without scheduling; invalidate older candidates."""
+        async with self._lock:
+            if all(self._state.policy.get(key) == value for key, value in values.items()):
+                return deepcopy(self._state)
+            candidate = deepcopy(self._state)
+            candidate.policy.update(values)
+            version = candidate.shop.state_version + 1
+            candidate.shop = replace(candidate.shop, state_version=version)
+            if candidate.result and candidate.result.schedule:
+                plan = replace(candidate.result.schedule, state_version=version)
+                if not validate_schedule(candidate.shop, plan):
+                    candidate.result = replace(candidate.result, schedule=plan)
+            self._state = candidate
+            return deepcopy(candidate)
+
     async def promote(self, version: int, candidate: Snapshot) -> Snapshot | None:
         """Atomically replace live state only after candidate validation and approval."""
         async with self._lock:

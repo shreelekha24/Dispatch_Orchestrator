@@ -1,5 +1,9 @@
 # How it works
 
+- Guardrails now use a direct policy-write operation on both memory and Redis stores, preserving the validated schedule without starting CP-SAT or an approval thread.
+- Changed values advance state_version; identical saves are idempotent. AGENT_LOG carries the new policy/version so connected clients refresh immediately.
+- Queued event proposals retain their work under the updated policy, while previously paused approvals cannot bypass newer limits.
+
 - [Redis storage](../backend/app/state/redis_store.py) persists validated snapshots using atomic CAS, resource hashes, review metadata and debounce TTL behind the same StateStore contract as memory.
 - Startup selects storage by environment; unresolved persisted review metadata becomes stale because executable MemorySaver checkpoints remain process-local.
 - [Duration training](../backend/app/ml/train_triage.py) writes P50/P80 LightGBM boosters and a provenance/schema/metrics model card from validated CSV or deterministic synthetic labor data.

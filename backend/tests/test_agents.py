@@ -26,7 +26,7 @@ def wait_flow(client):
     until = time.monotonic() + 15
     while time.monotonic() < until:
         state = client.get("/api/shop/state").json()
-        if not state["solving"] and state["threads"]:
+        if not state["solving"]:
             assert all(t["status"] != "failed" for t in state["threads"].values()), state["threads"]
             return state
         time.sleep(0.02)
@@ -414,7 +414,7 @@ def test_bumped_job_graph_emits_two_valid_offers():
 
     with TestClient(create_app(store=InMemoryStateStore(shop), solver=bump_once)) as client:
         before = client.portal.call(client.app.state.service.store.read)
-        client.patch("/api/settings/autonomy", json={"max_auto_shift_mins": 20})
+        client.portal.call(client.app.state.service.submit, lambda state: None, "TEST_REPLAN")
         paused = wait_flow(client)
         aid = next(iter(paused["threads"]))
         assert "DROPOFF_BUMPED" in paused["threads"][aid]["review"]["reasons"]

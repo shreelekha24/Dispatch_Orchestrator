@@ -146,6 +146,11 @@ class RedisStateStore:
     async def read(self) -> Snapshot:
         return CODEC.validate_json(await self._raw())
 
+    async def update_policy(self, values: dict) -> Snapshot:
+        result = await self._mutate("update_policy", values)
+        assert result is not None
+        return result
+
     async def _mutate(self, method: str, *args: Any) -> Snapshot | None:
         for _ in range(16):
             raw = await self._raw()

@@ -163,6 +163,40 @@ class BackendService:
         await self.hub.publish("AGENT_LOG", {"message": "Proposal queued", "event": label})
         return deepcopy(candidate)
 
+    async def update_policy(self, values: dict) -> Snapshot:
+        """Save thresholds directly; only pre-existing event work may need replanning."""
+        async with self.lock:
+            before = await self.store.read()
+            state = await self.store.update_policy(values)
+            if state.shop.state_version != before.shop.state_version:
+                self.generation += 1
+                if (
+                    self.pending is not None
+                    and self.pending["base"].shop.state_version < before.shop.state_version
+                ):
+                    # The prior event already committed and is only finishing narration.
+                    self.pending = None
+                if self.pending is not None:
+                    # Preserve queued events; discard in-flight results using old risk policy.
+                    flow = self.pending
+                    delta = flow["candidate"].shop.state_version - flow["base"].shop.state_version
+                    flow["base"] = deepcopy(state)
+                    flow["candidate"].policy = deepcopy(state.policy)
+                    flow["candidate"].shop = replace(
+                        flow["candidate"].shop, state_version=state.shop.state_version + delta
+                    )
+                    flow["generation"] = self.generation
+            await self.hub.publish(
+                "AGENT_LOG",
+                {
+                    "event": "AUTONOMY_UPDATED",
+                    "message": "Guardrails saved; schedule unchanged",
+                    "state_version": state.shop.state_version,
+                    "autonomy": state.policy,
+                },
+            )
+        return state
+
     async def reset(self) -> Snapshot:
         """Reset immediately invalidates every in-flight/paused candidate."""
         async with self.lock:

@@ -79,7 +79,7 @@ export function ShopControls({state, mock, refresh, onReset}: {
     try {
       await mutate(path, method, body, mock);
       if (reset) { onReset(); setConfirm(false); }
-      setMessage(reset ? "Reset accepted. Restoring the 10:30 baseline; versions continue increasing." : "Proposal accepted. Watch Agent activity for any required approval.");
+      setMessage(reset ? "Reset accepted. Restoring the 10:30 baseline; versions continue increasing." : path === "/api/settings/autonomy" ? "Guardrails saved. The current schedule is unchanged." : "Proposal accepted. Watch Agent activity for any required approval.");
       refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Request failed."); }
     finally { setBusy(false); }
