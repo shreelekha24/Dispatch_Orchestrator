@@ -13,6 +13,7 @@ from langgraph.types import interrupt
 
 from ..adapters.dms import DMSAdapter
 from ..llm.adapter import LLMAdapter
+from ..ml.predictor import DurationPredictor
 from ..solver.diff import schedule_diff
 from ..solver.models import (
     Assignment,
@@ -31,6 +32,7 @@ from ..state.store import Snapshot
 from .nodes.customer import alternatives
 from .nodes.explain import explain
 from .nodes.intake import Intake, extract
+from .nodes.parts import extract_parts
 from .nodes.triage import RuleEstimator
 
 
@@ -105,6 +107,7 @@ class Workflow:
     ) -> None:
         self.adapter, self.planner, self.commit, self.log = adapter, planner, commit, log
         self.estimator, self.dms = RuleEstimator(), DMSAdapter()
+        self.duration_predictor = DurationPredictor()
         classes = (
             Snapshot,
             Assignment,
@@ -163,7 +166,14 @@ class Workflow:
 
     async def triage(self, state: Flow) -> dict:
         await self.log(state["approval_id"], "triage")
-        return {"estimates": [asdict(self.estimator.predict(Intake(**f))) for f in state["facts"]]}
+        estimates = []
+        for fact in state["facts"]:
+            intake = Intake(**fact)
+            rule = self.estimator.predict(intake)
+            parts = await extract_parts(self.adapter, intake.symptoms, rule.parts)
+            estimate = await asyncio.to_thread(self.duration_predictor.predict, intake, rule)
+            estimates.append(asdict(replace(estimate, parts=parts)))
+        return {"estimates": estimates}
 
     async def inventory(self, state: Flow) -> dict:
         await self.log(state["approval_id"], "inventory")

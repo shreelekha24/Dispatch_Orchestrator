@@ -130,6 +130,19 @@ Burst control: coalesce events within a 500 ms debounce window, increment a mono
 
 ## 6. Agents (LangGraph)
 
+### Step 2 integration decisions (2026-12-05)
+
+- Local default is `STATE_STORE=memory`; `redis` selects Redis TCP/TLS via `REDIS_URL` or Upstash HTTPS via `UPSTASH_REDIS_URL` plus `UPSTASH_REDIS_TOKEN`. Credentials are never embedded in code.
+- Redis uses an atomic Lua compare-and-swap of the entire serialized snapshot, checked against the exact prior value, while updating the monotonic version, bay/technician hashes, offers and autonomy policy. Reset retains the existing increasing-version rule.
+- `shop:debounce_lock` has a refreshed 500 ms TTL, consulted by the single solve worker. The deployed process still requires one Uvicorn worker; this is not a distributed event queue.
+- Pending approval metadata is stored in `shop:pending_approvals` separately from live shop snapshots. MemorySaver execution checkpoints remain process-local; after restart unresolved metadata is marked stale and its IDs are not reused. Durable approval resumption still requires the planned Postgres checkpointer.
+- Parts extraction is schema-validated language output restricted to the mock DMS catalog. Disabled/unavailable LLMs or invalid parts use the deterministic rule-table parts. LightGBM never predicts parts, skills, priorities or revenue.
+- Duration training uses two LightGBM quantile objectives (0.5 and 0.8) on labor-only minutes, with chronological 80/20 validation. This stage does not train overrun risk. Available valid `DATA_PATH` CSVs are labeled dataset; otherwise deterministic synthetic work orders are labeled synthetic.
+- Exact CSV columns are `opened_at,skill,service_category,vehicle_age_years,mileage_km,tier,labor_minutes`; accepted enums/ranges and raw holdout pinball/MAE metrics are exported in `model_card.json`. Extra/post-event columns are rejected. Inference uses documented age=5/mileage=60000 defaults until structured vehicle facts are supplied.
+- Artifact predictions are checked for finite positive values, rounded upward to five-minute ticks, and clamped to `p80 >= p50`. Missing, incompatible or failing artifacts preserve the rule-table duration. Models use native text files, not pickle.
+- Telegram accepts standard text Updates at the existing route, with optional constant-time `X-Telegram-Bot-Api-Secret-Token` verification. Non-message/non-text updates return 200 without mutation. Process-local update-ID deduplication handles retries; inbound messages use the same intake service as chat.
+- Bot API replies use sendMessage only with an explicit `TELEGRAM_BOT_TOKEN`; failures do not raise into dispatch. Tests clear integration environment settings, block live SDK/Redis connections and unmocked HTTP, and use in-process fake Redis and mock Telegram responses.
+
 ### Approved OpenRouter configuration (2026-12-04)
 
 - This implementation stage uses the official OpenAI Python SDK through `OPENROUTER_BASE_URL`, with explicit `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` settings. No Gemini key is required.

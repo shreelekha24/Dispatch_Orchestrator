@@ -1,11 +1,15 @@
 """Live backend with candidate planning and checkpointed LangGraph approvals."""
 
 import asyncio
+import hmac
+import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 
 from .api.contracts import Chaos, Decision, Inbound, Policy, TechAction
@@ -16,6 +20,7 @@ from .llm.adapter import LLMAdapter
 from .solver.cpsat_solver import solve_schedule
 from .solver.models import Shop, SolveResult
 from .state.memory import InMemoryStateStore
+from .state.redis_store import RedisStateStore
 from .state.seed import load_seed
 from .state.store import Snapshot, StateStore
 
@@ -29,9 +34,19 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        application.state.service = BackendService(
-            store if store is not None else InMemoryStateStore(load_seed()), Hub(), solver, adapter
-        )
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+        selected = store
+        if selected is None:
+            kind = os.getenv("STATE_STORE", "memory")
+            if kind not in ("memory", "in_memory", "redis"):
+                raise ValueError("STATE_STORE must be memory or redis")
+            selected = (
+                RedisStateStore.from_env(load_seed())
+                if kind == "redis"
+                else InMemoryStateStore(load_seed())
+            )
+        application.state.telegram_updates = set()
+        application.state.service = BackendService(selected, Hub(), solver, adapter)
         await application.state.service.start()
         try:
             yield
@@ -76,7 +91,7 @@ def create_app(
                 "offers": state.offers,
                 "deferred": state.deferred,
                 "customers": state.customers,
-                "storage": "in_memory",
+                "storage": getattr(service().store, "storage_name", "in_memory"),
                 "audit": service().audit,
                 "execution_history": state.history,
             }
@@ -115,10 +130,53 @@ def create_app(
                 409, {"code": str(error).split(":")[0], "message": str(error)}
             ) from error
 
-    @application.post("/api/comms/telegram", status_code=202)
-    async def telegram(message: Inbound) -> dict:
-        """Normalized Telegram transport; public webhook authentication remains separate."""
-        return await intake(message.model_copy(update={"channel": "telegram"}))
+    @application.post("/api/comms/telegram")
+    async def telegram(request: Request) -> dict:
+        """Verify optional secret and normalize standard text Updates to web intake."""
+        secret = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+        supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if secret and not hmac.compare_digest(secret.encode(), supplied.encode()):
+            raise HTTPException(403, "Invalid Telegram webhook secret")
+        update = await request.json()
+        message = update.get("message") if isinstance(update, dict) else None
+        if (
+            not isinstance(message, dict)
+            or not isinstance(message.get("text"), str)
+            or not message["text"].strip()
+        ):
+            return {"ok": True, "ignored": True}
+        chat = message.get("chat")
+        if not isinstance(chat, dict) or type(chat.get("id")) is not int:
+            return {"ok": True, "ignored": True}
+        update_id = update.get("update_id")
+        if type(update_id) is not int:
+            raise HTTPException(422, "Telegram text updates require integer update_id")
+        if update_id in application.state.telegram_updates:
+            return {"ok": True, "duplicate": True}
+        text = message["text"]
+        if len(text) > 4000:
+            raise HTTPException(422, "Telegram text exceeds intake limit")
+        inbound = Inbound(
+            channel="telegram",
+            thread_id=f"telegram-{chat['id']}-{update_id}",
+            customer_id=f"telegram:{chat['id']}",
+            text=text,
+        )
+        result = await intake(inbound)
+        application.state.telegram_updates.add(update_id)
+        # Bounded retry deduplication; durable delivery is a separate deployment concern.
+        if len(application.state.telegram_updates) > 10000:
+            application.state.telegram_updates = {update_id}
+        await service().comms.send(
+            {
+                "channel": "telegram",
+                "customer_id": inbound.customer_id,
+                "thread_id": inbound.thread_id,
+                "sender": message.get("from", {}),
+                "message": "Service request queued for planning and any required manager approval.",
+            }
+        )
+        return {"ok": True, **result}
 
     @application.post("/api/hitl/{thread_id}/resume", status_code=202)
     async def resume(thread_id: str, decision: Decision) -> dict:

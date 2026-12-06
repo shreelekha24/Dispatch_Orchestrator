@@ -359,9 +359,9 @@ def test_autonomy_and_telegram_normalized_input() -> None:
         assert (
             client.post(
                 "/api/comms/telegram",
-                json={"thread_id": "tg-1", "customer_id": "C2", "text": "Service"},
+                json={"update_id": 1, "message": {"chat": {"id": 2}, "text": "Service"}},
             ).status_code
-            == 202
+            == 200
         )
 
 

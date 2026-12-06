@@ -1,5 +1,38 @@
 # Dispatch Orchestrator
 
+## Optional Step 2 backend integrations
+
+Defaults remain offline: `STATE_STORE=memory`, `LLM_ENABLED=false`, and no Telegram token.
+Set `STATE_STORE=redis` with `REDIS_URL=redis://...` / `rediss://...`, or set
+`UPSTASH_REDIS_URL=https://...` and `UPSTASH_REDIS_TOKEN` for REST. The latter
+has precedence. Use one backend worker. Review metadata survives restart, but
+unresolved approvals become stale because executable graph checkpoints remain
+in memory; durable Postgres checkpoint recovery is not implemented here.
+
+Train the optional labor-duration models from the repo root:
+
+```powershell
+.venv/Scripts/python.exe -m backend.app.ml.train_triage --output backend/app/ml/artifacts
+```
+
+On Linux use `.venv/bin/python`. `DATA_PATH` selects an existing CSV; unset or
+missing files use deterministic synthetic data. Invalid existing CSVs fail explicitly.
+The exact columns are `opened_at,skill,service_category,vehicle_age_years,mileage_km,tier,labor_minutes`.
+Use timezone-qualified ISO dates, one of the six shop skills, service_category
+`routine|noise|fault|overheating`, tier `urgent|waiter|dropoff`, and positive
+labor-only minutes. The generated model card records ranges, provenance and
+chronological holdout pinball/MAE. Set `TRIAGE_MODEL_DIR` to load the artifact
+directory on startup. Missing/failed inference uses rule durations. Parts remain
+catalog-validated LLM output with rule fallback; they are never ML labels.
+
+`POST /api/comms/telegram` now accepts Telegram Update JSON, for example
+`{"update_id":1,"message":{"chat":{"id":42},"text":"oil change"}}`.
+When `TELEGRAM_WEBHOOK_SECRET` is configured, send the matching
+`X-Telegram-Bot-Api-Secret-Token` header; otherwise no header is required.
+Non-text updates return 200 unchanged. `TELEGRAM_BOT_TOKEN` enables optional
+sendMessage replies; unset means no outbound calls. Keep secrets in your local
+environment. Tests force offline defaults and allow only explicitly mocked transports.
+
 Local prototype for the Autonomous Appointment & Dispatch Orchestrator.
 The build specification is [docs/SSOT.md](docs/SSOT.md), and contributor rules
 are in [AGENTS.md](AGENTS.md).
@@ -9,8 +42,8 @@ REST endpoints and WebSocket updates. The frontend includes the Manager schedule
 KPI strip, approval/activity feed and offline mock mode.
 Storage and LangGraph checkpoints are in-memory. Agents perform intake, rule-based
 triage, mock inventory lookup, candidate solving, risk approval, grounded explanations
-and same-day slot offers. OpenRouter is optional; Redis, database persistence and
-live Telegram delivery are not implemented.
+and same-day slot offers. Redis/Upstash storage, duration-only LightGBM artifacts,
+OpenRouter and Telegram replies are optional. Durable database checkpoints remain planned.
 
 ## Local setup
 
@@ -159,5 +192,5 @@ When enabled, supply `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`,
 configuration, not guaranteed provider availability. No Gemini key is required.
 Empty keys, failures and invalid JSON fall back to deterministic behavior.
 The full pytest suite disables network-backed LLM construction and uses mocks.
-The Telegram endpoint still accepts normalized input only; public webhook
-authentication and external message delivery are separate deployment work.
+The Telegram endpoint accepts standard Updates with optional secret-header verification
+and token-enabled replies, as described in the Step 2 configuration above.

@@ -22,5 +22,6 @@ npm-debug.log*
 benchmarks/output/*
 !benchmarks/output/.gitkeep
 .tools/
+backend/app/ml/artifacts/
 .DS_Store
 Thumbs.db

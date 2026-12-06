@@ -2,6 +2,16 @@
 
 from dataclasses import dataclass
 
+CATALOG = {
+    "brake pads": ("local", 0, 100),
+    "filters": ("local", 0, 20),
+    "coolant hose": ("local", 0, 60),
+    "tires": ("local", 0, 200),
+    "rotors": ("sister", 18, 250),
+    "water pump": ("sister", 24, 300),
+    "valve body": ("oem", 288, 800),
+}
+
 
 @dataclass(frozen=True)
 class Inventory:
@@ -16,18 +26,9 @@ class DMSAdapter:
     """A fixed local/sister/OEM catalog with conservative unknown-part behavior."""
 
     def lookup(self, parts: tuple[str, ...], now_tick: int) -> Inventory:
-        catalog = {
-            "brake pads": ("local", 0, 100),
-            "filters": ("local", 0, 20),
-            "coolant hose": ("local", 0, 60),
-            "tires": ("local", 0, 200),
-            "rotors": ("sister", 18, 250),
-            "water pump": ("sister", 24, 300),
-            "valve body": ("oem", 288, 800),
-        }
         rows = []
         for part in dict.fromkeys(parts):
-            source, delay, cost = catalog.get(part.lower(), ("oem", 288, 1000))
+            source, delay, cost = CATALOG.get(part.lower(), ("oem", 288, 1000))
             rows.append(
                 {
                     "part": part,

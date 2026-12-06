@@ -104,6 +104,21 @@ class BackendService:
 
     async def start(self) -> None:
         """Initial seed planning has no proposed change requiring approval."""
+        self.threads = await self.store.load_threads()
+        # Executable checkpoints are process-local until durable LangGraph persistence.
+        # Preserve audit history but never resume an orphaned approval after restart.
+        for thread in self.threads.values():
+            if thread["status"] in ("pending", "running", "resuming"):
+                thread["status"] = "stale"
+        self.counter = max(
+            (
+                int(key.split("-")[-1])
+                for key in self.threads
+                if key.startswith("approval-") and key.split("-")[-1].isdigit()
+            ),
+            default=0,
+        )
+        await self.store.save_threads(self.threads)
         before = await self.store.read()
         result = await asyncio.to_thread(self.plan, before)
         await self.store.commit(before.shop.state_version, result)
@@ -116,6 +131,8 @@ class BackendService:
             with suppress(asyncio.CancelledError):
                 await self.worker
         await self.adapter.close()
+        await self.comms.close()
+        await self.store.close()
 
     async def submit(
         self, change: Callable[[Snapshot], None], label: str, request: dict | None = None
@@ -138,6 +155,7 @@ class BackendService:
             if request:
                 flow["requests"].append(request)
             self.pending = flow
+            await self.store.touch_debounce()
             self.deadline = monotonic() + 0.5
             self.wake.set()
             self.audit.append({"event": label, "proposed_version": candidate.shop.state_version})
@@ -264,9 +282,11 @@ class BackendService:
         if output.get("__interrupt__"):
             thread["status"] = "pending"
             thread["review"] = output["__interrupt__"][0].value
+            await self.store.save_threads(self.threads)
             await self.hub.publish("HITL_REQUIRED", {"thread_id": approval_id, **thread["review"]})
         else:
             thread["status"] = output.get("status", "failed")
+            await self.store.save_threads(self.threads)
             if output.get("explanation"):
                 await self.hub.publish(
                     "AGENT_LOG", {"approval_id": approval_id, "explanation": output["explanation"]}
@@ -312,6 +332,7 @@ class BackendService:
             if stale and output.get("status") != "committed":
                 self.stale_count += 1
                 self.threads[aid]["status"] = "stale"
+                await self.store.save_threads(self.threads)
                 return False
             if not stale:
                 self.pending = None
@@ -403,7 +424,7 @@ class BackendService:
             await self.wake.wait()
             while True:
                 self.wake.clear()
-                remaining = self.deadline - monotonic()
+                remaining = max(self.deadline - monotonic(), await self.store.debounce_remaining())
                 if remaining > 0:
                     try:
                         await asyncio.wait_for(self.wake.wait(), timeout=remaining)

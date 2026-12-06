@@ -1,5 +1,12 @@
 # How it works
 
+- [Redis storage](../backend/app/state/redis_store.py) persists validated snapshots using atomic CAS, resource hashes, review metadata and debounce TTL behind the same StateStore contract as memory.
+- Startup selects storage by environment; unresolved persisted review metadata becomes stale because executable MemorySaver checkpoints remain process-local.
+- [Duration training](../backend/app/ml/train_triage.py) writes P50/P80 LightGBM boosters and a provenance/schema/metrics model card from validated CSV or deterministic synthetic labor data.
+- [Duration inference](../backend/app/ml/predictor.py) rounds to ticks, enforces P80 >= P50 and falls back to rule durations; [parts extraction](../backend/app/agents/nodes/parts.py) remains separate schema-validated LLM work.
+- The Telegram route normalizes standard text Updates, verifies an optional secret and ignores non-text updates; [CommsAdapter](../backend/app/adapters/comms.py) sends optional bounded Bot API replies.
+- Shared store contracts, training/inference tests and Telegram tests use fakes/mocks with no live credentials or network calls.
+
 - Approval badges map backend committed/approved outcomes to APPROVED and retain REJECTED regardless of later shop versions or earlier conflict messages.
 - Version-based staleness applies only to unresolved threads; resolved and stale reviews remain in collapsed history while current pending reviews stay first.
 - Edited proposals retain the existing backend flow: the replaced candidate is superseded, and its successfully committed replacement displays APPROVED.

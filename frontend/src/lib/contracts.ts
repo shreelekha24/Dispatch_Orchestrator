@@ -25,7 +25,7 @@ export interface ShopState {
   agent_mode: "langgraph"; offers: Record<string, Offer>;
   deferred: Record<string, { status: string; reason: string; manager_follow_up: boolean }>;
   customers: Record<string, { customer_id: string; thread_id: string; channel: string; p50_ticks: number; p80_ticks: number; parts: Record<string, Json>[] }>;
-  storage: "in_memory"; audit: { event: string; proposed_version: number }[]; execution_history: Assignment[];
+  storage: "in_memory" | "redis"; audit: { event: string; proposed_version: number }[]; execution_history: Assignment[];
 }
 export type EventKind = "SCHEDULE_UPDATED" | "AGENT_LOG" | "HITL_REQUIRED" | "CUSTOMER_MESSAGE" | "KPI_UPDATE";
 export interface WireEvent { type: EventKind; payload: Record<string, Json> }

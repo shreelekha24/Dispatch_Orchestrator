@@ -13,9 +13,28 @@ from .store import Snapshot
 class InMemoryStateStore:
     """Copy snapshots and guard every mutation with one asynchronous lock."""
 
+    storage_name = "in_memory"
+
     def __init__(self, shop: Shop) -> None:
         self._state = Snapshot(shop)
         self._lock = asyncio.Lock()
+        self._deadline = 0.0
+        self._threads: dict = {}
+
+    async def touch_debounce(self) -> None:
+        self._deadline = asyncio.get_running_loop().time() + 0.5
+
+    async def debounce_remaining(self) -> float:
+        return max(0, self._deadline - asyncio.get_running_loop().time())
+
+    async def save_threads(self, threads: dict) -> None:
+        self._threads = deepcopy(threads)
+
+    async def load_threads(self) -> dict:
+        return deepcopy(self._threads)
+
+    async def close(self) -> None:
+        """No external resource to close."""
 
     async def read(self) -> Snapshot:
         """Return an owned snapshot so callers cannot mutate live state."""
