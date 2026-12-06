@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 
-from .api.contracts import Chaos, Decision, Inbound, Policy, TechAction
+from .agents.nodes.customer import alternatives
+from .api.contracts import Chaos, Decision, Inbound, Policy, RescheduleRequest, TechAction
 from .api.events import EventError, apply_chaos, apply_tech
 from .api.hub import Hub
 from .api.service import BackendService, schedule_payload
@@ -100,6 +101,36 @@ def create_app(
     @application.post("/api/events/chaos", status_code=202)
     async def chaos(event: Chaos) -> dict:
         return await mutate(lambda state: apply_chaos(state, event), event.type)
+
+    @application.post("/api/customer/orders/{ro_id}/reschedule-options")
+    async def reschedule_options(ro_id: str, request: RescheduleRequest) -> dict:
+        state = await service().store.read()
+        job = next((j for j in state.shop.jobs if j.id == ro_id), None)
+        if job is None or state.customers.get(ro_id, {}).get("customer_id") != request.customer_id:
+            raise HTTPException(404, "Repair order not found for this customer")
+        if job.status != "pending":
+            raise HTTPException(409, "Only pending repair orders can be rescheduled")
+        if state.result is None or state.result.schedule is None:
+            raise HTTPException(409, "No committed schedule is available")
+        offer = await asyncio.to_thread(
+            alternatives, state.shop, state.result.schedule, ro_id, True
+        )
+        saved = await service().store.save_offer(
+            state.shop.state_version, request.customer_id, offer
+        )
+        if saved is None:
+            raise HTTPException(
+                409, {"code": "STALE_OFFER", "message": "Shop changed; refresh options"}
+            )
+        await service().hub.publish(
+            "AGENT_LOG",
+            {
+                "event": "RESCHEDULE_OPTIONS",
+                "state_version": saved.shop.state_version,
+                "message": "Customer options refreshed",
+            },
+        )
+        return {**offer, "offer_version": offer["state_version"]}
 
     @application.post("/api/tech/action", status_code=202)
     async def technician_action(event: TechAction) -> dict:

@@ -6,17 +6,26 @@ from ...solver.models import Assignment, Schedule, Shop, duration
 from ...solver.validator import validate_schedule
 
 
-def alternatives(shop: Shop, schedule: Schedule, job_id: str) -> dict:
+def alternatives(
+    shop: Shop, schedule: Schedule, job_id: str, exclude_current: bool = False
+) -> dict:
     """Return at most two distinct, individually feasible choices, never reservations."""
     job = next(j for j in shop.jobs if j.id == job_id)
     options = []
     remaining = tuple(a for a in schedule.assignments if a.job_id != job_id)
+    current = next((a for a in schedule.assignments if a.job_id == job_id), None)
     if job.status == "pending" and not job.oem_backorder:
         for start in range(max(shop.now_tick, job.ready_tick), min(108, shop.close_tick)):
             for tech in sorted(shop.technicians, key=lambda t: t.id):
                 if tech.absent or not job.skills <= tech.skills:
                     continue
                 end = start + duration(job, tech)
+                if (
+                    exclude_current
+                    and current
+                    and (start, end) == (current.start_tick, current.end_tick)
+                ):
+                    continue
                 if end > min(108, shop.close_tick, tech.shift_end):
                     continue
                 for bay in sorted(shop.bays, key=lambda b: b.id):

@@ -260,8 +260,16 @@ class Workflow:
         candidate = deepcopy(state["candidate"])
         plan = candidate.result.schedule
         affected = {a["job_id"] for a in state["diff"]["bumped"]}
-        affected.update(m["job_id"] for m in state["diff"]["moved"])
-        affected.update(plan.unscheduled_ids)
+        affected.update(
+            m["job_id"]
+            for m in state["diff"]["moved"]
+            if (m["old"]["start_tick"], m["old"]["end_tick"])
+            != (m["new"]["start_tick"], m["new"]["end_tick"])
+        )
+        previous_plan = state["base"].result.schedule if state["base"].result else None
+        affected.update(
+            set(plan.unscheduled_ids) - set(previous_plan.unscheduled_ids if previous_plan else ())
+        )
         messages = []
         for job in candidate.shop.jobs:
             if job.status != "pending" or job.id not in affected or job.id in candidate.bookings:

@@ -156,6 +156,11 @@ Graph: `intake -> triage -> inventory -> candidate solve -> risk_gate -> [approv
 
 ### Approved customer offers and candidate transaction rules (2026-12-04)
 
+- Customer displacement notices apply to changed start/end times or a lost slot, not same-time bay/technician swaps. Newly unscheduled work retains explicit capacity/backorder notices; unchanged unscheduled jobs do not repeatedly receive offers.
+- On-demand rescheduling verifies customer ownership and pending status, excludes the RO's own allocation and its exact current time pair, then stores an offer using a version-checked metadata write without advancing state_version or changing the schedule.
+- POST `/api/customer/orders/{ro_id}/reschedule-options` accepts `customer_id`, returns up to two choices and next-day fallback with `offer_version` equal to current state_version. Replies continue using the existing inbound atomic acceptance path.
+- Customer panels scope orders/offers/messages strictly to owned ROs or an explicit matching customer_id. Unowned seeded ROs are not exposed as belonging to every customer.
+
 - Search up to two individually validated same-day slot choices in chronological order, respecting readiness, skills, efficiency, technician/bay availability, lunch, blocks and the 17:00 horizon. Alternatives are choices, not simultaneous reservations. A rescheduled job's newly valid assignment may be one choice.
 - Fewer than two choices includes a structured `INSUFFICIENT_SAME_DAY_SLOTS` notice with manager follow-up and a `next_day` queue option. Never invent a slot or create a multi-day plan. Zero available slots queues the unscheduled RO automatically.
 - Queued pending ROs retain their IDs and move their ready bound past closing, with a separate deferred reason. Active/completed locks are never queued. Customer replies supply `job_id`, `offer_version` and `option` (1, 2 or `next_day`); `Option 1/2` text is also accepted with job/version. Stale offers return 409.

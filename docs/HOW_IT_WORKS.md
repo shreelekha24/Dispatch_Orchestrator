@@ -1,5 +1,9 @@
 # How it works
 
+- Customer displacement offers now distinguish actual time changes from internal same-time resource swaps; Manager diffs still retain both.
+- The reschedule-options endpoint verifies ownership/status and refreshes versioned offers without mutating schedules or incrementing versions, for both stores.
+- Customer Reschedule/Refresh buttons share that endpoint, and all customer panels exclude unowned or mismatched-customer records.
+
 - Guardrails now use a direct policy-write operation on both memory and Redis stores, preserving the validated schedule without starting CP-SAT or an approval thread.
 - Changed values advance state_version; identical saves are idempotent. AGENT_LOG carries the new policy/version so connected clients refresh immediately.
 - Queued event proposals retain their work under the updated policy, while previously paused approvals cannot bypass newer limits.

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { customerMessage, refreshOptions } from "../src/lib/roles.ts";
 import { threadBadge } from "../src/lib/controls.ts";
 import { groupApprovalThreads } from "../src/lib/controls.ts";
 import type { Thread } from "../src/lib/contracts.ts";
@@ -9,6 +10,26 @@ import { readFileSync } from "node:fs";
 import { decodeState, mergeBoard, mergeSnapshot, metrics, scheduleOf, interval, clock, decodeEvent, eventVersion, eventDetail } from "../src/lib/state.ts";
 
 const fixture = decodeState(JSON.parse(readFileSync(new URL("../src/lib/mock-state.json", import.meta.url), "utf8")));
+
+test("customer scoping excludes other customers and unowned seed records", () => {
+  const state={...fixture,customers:{"owned":{customer_id:"c1",thread_id:"t",channel:"chat",p50_ticks:2,p80_ticks:3,parts:[]}}};
+  assert.equal(customerOwns(state,"unknown","c1"),false);
+  assert.equal(customerMessage(state,{job_id:"owned"},"c1"),true);
+  assert.equal(customerMessage(state,{job_id:"owned",customer_id:"c2"},"c1"),false);
+  assert.equal(customerMessage(state,{customer_id:"c2",text:"private"},"c1"),false);
+  assert.equal(customerMessage(state,{text:"unscoped"},"c1"),false);
+});
+test("reschedule and refresh use the customer-owned options endpoint", async () => {
+  const original=globalThis.fetch;
+  let url="", body="";
+  globalThis.fetch=async (input,init)=>{url=String(input);body=String(init?.body);return new Response(JSON.stringify({slots:[],offer_version:3}),{status:200});};
+  try {
+    const result=await refreshOptions("RO-1","c1",false);
+    assert.equal(url,"/api/customer/orders/RO-1/reschedule-options");
+    assert.deepEqual(JSON.parse(body),{customer_id:"c1"});
+    assert.equal(result.offer_version,3);
+  } finally {globalThis.fetch=original;}
+});
 
 test("terminal decisions outrank v1 to v2 staleness and remain in history", () => {
   const threads: Record<string, Thread> = {

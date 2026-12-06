@@ -57,6 +57,21 @@ class InMemoryStateStore:
             self._state = candidate
             return deepcopy(candidate)
 
+    async def save_offer(self, version: int, customer_id: str, offer: dict) -> Snapshot | None:
+        """Replace metadata only if the same pending customer's snapshot is still current."""
+        async with self._lock:
+            state = self._state
+            job = next((j for j in state.shop.jobs if j.id == offer["job_id"]), None)
+            if (
+                state.shop.state_version != version
+                or job is None
+                or job.status != "pending"
+                or state.customers.get(job.id, {}).get("customer_id") != customer_id
+            ):
+                return None
+            state.offers[job.id] = deepcopy(offer)
+            return deepcopy(state)
+
     async def promote(self, version: int, candidate: Snapshot) -> Snapshot | None:
         """Atomically replace live state only after candidate validation and approval."""
         async with self._lock:

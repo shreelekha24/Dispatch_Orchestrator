@@ -53,3 +53,7 @@ class Policy(Input):
     max_auto_shift_mins: int | None = Field(default=None, ge=0, le=540)
     auto_approve_parts_usd: int | None = Field(default=None, ge=0, le=100000)
     protect_waiter_sla: bool | None = None
+
+
+class RescheduleRequest(Input):
+    customer_id: str = Field(min_length=1, max_length=100)
