@@ -2,7 +2,7 @@
 
 import math
 
-SKILLS = ("LUBE", "BRAKES", "SUSPENSION", "ENGINE", "TRANSMISSION", "EV")
+SKILLS = ("LUBE", "BRAKES", "SUSPENSION", "ENGINE", "TRANSMISSION", "EV", "GENERAL")
 CATEGORIES = ("routine", "noise", "fault", "overheating")
 TIERS = ("urgent", "waiter", "dropoff")
 SCHEMA = {

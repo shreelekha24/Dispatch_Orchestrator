@@ -18,7 +18,7 @@ def synthetic_rows(count: int = 1200) -> list[dict]:
     """Deterministic synthetic work orders with plausible duration variation."""
     rng = Random(2026)
     rows = []
-    base = dict(zip(SKILLS, (30, 65, 95, 105, 160, 90), strict=True))
+    base = dict(zip(SKILLS, (30, 65, 95, 105, 160, 90, 35), strict=True))
     for i in range(count):
         skill, category, tier = rng.choice(SKILLS), rng.choice(CATEGORIES), rng.choice(TIERS)
         age, mileage = rng.randint(0, 25), rng.randint(1000, 350000)

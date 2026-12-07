@@ -123,6 +123,7 @@ function Manager({ mock }: { mock: boolean }) {
       <button className="close" onClick={() => select(null)} autoFocus>Close ×</button><p className="eyebrow">REPAIR ORDER</p><h2>{selected.job_id}</h2>
       <p>{currentJob?.skills.join(" / ")} · {currentJob?.tier} · {currentJob?.status}</p><p>{selected.bay_id} / {selected.tech_id} · {clock(selected.start_tick)}–{clock(selected.end_tick)}</p>
       <p>Customer: {customerLabel(state,selected.job_id)}</p>
+      <p className="order-description">Description: {currentJob?.description || "Not recorded"}</p>
       <p>P80: {currentJob ? currentJob.duration_ticks * 5 + " min (before technician efficiency)" : "Unavailable"}</p>
       <p>P50: {state?.customers[selected.job_id] ? state.customers[selected.job_id].p50_ticks * 5 + " min" : "Not supplied by backend"}</p>
       <p>Ready: {currentJob ? clock(currentJob.ready_tick) : "—"} · Promised: {currentJob ? clock(currentJob.promised_tick) : "—"}</p>

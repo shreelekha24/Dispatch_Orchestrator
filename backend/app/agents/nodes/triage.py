@@ -1,5 +1,6 @@
 """Deterministic estimator interface; future ML can replace this rule table."""
 
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -29,6 +30,36 @@ class RuleEstimator:
 
     def predict(self, intake: Intake) -> Estimate:
         text = intake.symptoms.lower()
+        if not any(
+            word in text
+            for word in (
+                "high voltage",
+                "high-voltage",
+                "ev ",
+                "electric vehicle",
+                "valve body",
+                "transmission",
+                "engine",
+                "overheat",
+                "smoking",
+                "brake",
+            )
+        ):
+            general = (
+                (("window", "windshield"), ("window glass",)),
+                (("headlight", "taillight", "tail light", "bulb"), ("headlight bulb",)),
+                (("wiper",), ("wiper blades",)),
+                (("battery",), ("12v battery",)),
+                (("alternator",), ("alternator",)),
+                (("air conditioning", "a/c"), ("ac compressor",)),
+                (("fuse", "horn"), ("fuse kit",)),
+                (("mirror", "starter", "door lock", "glass", "body"), ()),
+            )
+            if re.search(r"\bac\b", text):
+                return Estimate(6, 10, "GENERAL", "STANDARD", ("ac compressor",), 150)
+            for words, parts in general:
+                if any(word in text for word in words):
+                    return Estimate(3, 6, "GENERAL", "STANDARD", parts, 75)
         rules = (
             (
                 ("valve body", "transmission"),
@@ -62,9 +93,9 @@ class RuleEstimator:
                     "fuse",
                     "horn",
                 ),
-                Estimate(3, 6, "LUBE", "STANDARD", (), 50),
+                Estimate(3, 6, "GENERAL", "STANDARD", (), 50),
             ),
-            (("oil", "filter", "lube"), Estimate(4, 6, "LUBE", "STANDARD", ("filters",), 80)),
+            (("oil", "filter", "lube"), Estimate(4, 6, "LUBE", "STANDARD", ("oil filter",), 80)),
             (("tire",), Estimate(4, 6, "LUBE", "STANDARD", ("tires",), 100)),
         )
         return next(
@@ -72,7 +103,7 @@ class RuleEstimator:
             Estimate(
                 3,
                 6,
-                "LUBE",
+                "GENERAL",
                 "STANDARD",
                 (),
                 50,

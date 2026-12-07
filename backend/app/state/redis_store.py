@@ -96,7 +96,9 @@ class RedisStateStore:
                 "autonomy_policy",
             )
         ]
-        encoded = CODEC.dump_json(state).decode()
+        # LangGraph checkpoints may restore tuple containers as lists.
+        normalized = CODEC.validate_python(asdict(state))
+        encoded = CODEC.dump_json(normalized).decode()
         assignments = (
             state.result.schedule.assignments if state.result and state.result.schedule else ()
         )

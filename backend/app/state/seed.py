@@ -17,6 +17,7 @@ def load_seed() -> Shop:
         jobs.append(
             Job(
                 id=row["id"],
+                description=row.get("description", row.get("name", "")),
                 skills=frozenset(row["skills"]),
                 duration_ticks=row["p80_ticks"],
                 bay_type=row["bay_type"],

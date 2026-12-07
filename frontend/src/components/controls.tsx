@@ -43,6 +43,7 @@ export function Approval({id, thread, version, mock, refresh}: {
   return <details className="approval-thread" open={pending && !stale}><summary><span className={"thread-state " + badge.tone}>
     {badge.label}</span> {id}</summary>
     <p>Snapshot v{thread.base_version}</p>
+    {thread.review?.description && <p className="order-description">Description: {thread.review.description}</p>}
     {thread.review?.reasons.map(r => <span className="reason" key={r}>{r.replaceAll("_"," ")}</span>)}
     {pending && <div className="approval-actions">
       <button className="approve-primary" disabled={mock || busy || stale} onClick={() => void run(decisionPayload("approve"))}>Approve</button>

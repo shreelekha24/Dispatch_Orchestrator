@@ -51,6 +51,15 @@ class LLMAdapter:
         self._factory = client_factory
         self._client: AsyncOpenAI | None = None
         self._warned = False
+        if self.settings.enabled:
+            if not self.settings.api_key.strip():
+                logger.warning(
+                    "LLM_ENABLED=true but OpenRouter key is missing; deterministic rules active"
+                )
+            else:
+                logger.info(
+                    "OpenRouter enabled; structured validation and deterministic fallback active"
+                )
 
     async def close(self) -> None:
         """Release the HTTP client at application shutdown."""
@@ -59,7 +68,12 @@ class LLMAdapter:
             self._client = None
 
     async def generate(
-        self, schema: type[Response], prompt: str, fallback: Callable[[], Response]
+        self,
+        schema: type[Response],
+        prompt: str,
+        fallback: Callable[[], Response],
+        *,
+        invalid_fallback: Callable[[], Response] | None = None,
     ) -> Response:
         """Validate every model response; deterministic output survives any provider failure."""
         settings = self.settings
@@ -116,18 +130,21 @@ class LLMAdapter:
                             )
                         content = response.choices[0].message.content
                         if not content:
-                            return fallback()
+                            return (invalid_fallback or fallback)()
                         return schema.model_validate_json(content, strict=True)
                     except (ValidationError, IndexError, TypeError):
                         # Invalid output is never repaired by guessing.
                         logger.warning(
                             "OpenRouter schema validation failed; using deterministic fallback"
                         )
-                        return fallback()
+                        return (invalid_fallback or fallback)()
                     except (TimeoutError, APIConnectionError):
                         logger.warning("OpenRouter request unavailable; trying configured fallback")
                     except APIStatusError as error:
                         if error.status_code not in (408, 429) and error.status_code < 500:
+                            logger.warning(
+                                "OpenRouter HTTP request rejected; deterministic fallback active"
+                            )
                             return fallback()
                         logger.warning("OpenRouter upstream error; trying configured fallback")
         except asyncio.CancelledError:

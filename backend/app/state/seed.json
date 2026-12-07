@@ -7,7 +7,8 @@
         "TRANSMISSION",
         "ENGINE",
         "BRAKES",
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 85,
       "break_start": 45,
@@ -19,7 +20,8 @@
         "ENGINE",
         "BRAKES",
         "SUSPENSION",
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 95,
       "break_start": 45,
@@ -30,7 +32,8 @@
       "skills": [
         "TRANSMISSION",
         "BRAKES",
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 100,
       "break_start": 51,
@@ -41,7 +44,8 @@
       "skills": [
         "BRAKES",
         "SUSPENSION",
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 105,
       "break_start": 51,
@@ -50,7 +54,8 @@
     {
       "id": "T5",
       "skills": [
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 115,
       "break_start": 45,
@@ -59,7 +64,8 @@
     {
       "id": "T6",
       "skills": [
-        "LUBE"
+        "LUBE",
+        "GENERAL"
       ],
       "efficiency_percent": 115,
       "break_start": 51,
@@ -122,7 +128,8 @@
         "bay_id": "B1",
         "start_tick": 22,
         "end_tick": 36
-      }
+      },
+      "description": "30k service"
     },
     {
       "id": "RO-02",
@@ -145,7 +152,8 @@
         "bay_id": "B2",
         "start_tick": 22,
         "end_tick": 36
-      }
+      },
+      "description": "Brake pads"
     },
     {
       "id": "RO-03",
@@ -168,7 +176,8 @@
         "bay_id": "B6",
         "start_tick": 18,
         "end_tick": 42
-      }
+      },
+      "description": "Transmission service"
     },
     {
       "id": "RO-04",
@@ -185,7 +194,8 @@
       "parts_eta_tick": 24,
       "promised_tick": 42,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Oil change"
     },
     {
       "id": "RO-05",
@@ -202,7 +212,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "AC repair"
     },
     {
       "id": "RO-06",
@@ -219,7 +230,8 @@
       "parts_eta_tick": 28,
       "promised_tick": 46,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Tire rotation"
     },
     {
       "id": "RO-07",
@@ -236,7 +248,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Suspension fix"
     },
     {
       "id": "RO-08",
@@ -253,7 +266,8 @@
       "parts_eta_tick": 30,
       "promised_tick": 54,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "EV battery check"
     },
     {
       "id": "RO-09",
@@ -270,7 +284,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Wheel bearing"
     },
     {
       "id": "RO-10",
@@ -287,7 +302,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Coolant flush"
     },
     {
       "id": "RO-11",
@@ -304,7 +320,8 @@
       "parts_eta_tick": 48,
       "promised_tick": 56,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Brake rotors"
     },
     {
       "id": "RO-12",
@@ -321,7 +338,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "EV charger fault"
     },
     {
       "id": "RO-13",
@@ -338,7 +356,8 @@
       "parts_eta_tick": 54,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Water pump"
     },
     {
       "id": "RO-14",
@@ -355,7 +374,8 @@
       "parts_eta_tick": 0,
       "promised_tick": 108,
       "status": "pending",
-      "locked": null
+      "locked": null,
+      "description": "Axle repair"
     }
   ]
 }

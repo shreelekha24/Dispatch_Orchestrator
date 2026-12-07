@@ -33,4 +33,8 @@ bench:
 	"$(PYTHON)" benchmarks/run_benchmark.py $(BENCH_ARGS)
 
 demo:
-	node scripts/pending.mjs demo
+	"$(PYTHON)" -m scripts.run_demo
+
+.PHONY: stress
+stress:
+	"$(PYTHON)" -m benchmarks.stress_concurrency

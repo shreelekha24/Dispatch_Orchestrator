@@ -1,8 +1,9 @@
+export type Skill = "LUBE" | "BRAKES" | "SUSPENSION" | "ENGINE" | "TRANSMISSION" | "EV" | "GENERAL";
 /** JSON contracts from backend/app/main.py, solver/models.py and api/hub.py. */
 export type Tier = "urgent" | "waiter" | "dropoff";
 export type BayKind = "STANDARD" | "HEAVY_LIFT" | "EV_CHARGER";
 export interface Assignment { job_id: string; tech_id: string; bay_id: string; start_tick: number; end_tick: number }
-export interface Job { id: string; skills: string[]; duration_ticks: number; bay_type: BayKind; tier: Tier; revenue: number; ready_tick: number; promised_tick: number; status: "pending" | "awaiting_slot" | "in_progress" | "completed" | "canceled" | "followup_confirmed"; locked: Assignment | null; oem_backorder: boolean }
+export interface Job { id: string; description?: string; skills: string[]; duration_ticks: number; bay_type: BayKind; tier: Tier; revenue: number; ready_tick: number; promised_tick: number; status: "pending" | "awaiting_slot" | "in_progress" | "completed" | "canceled" | "followup_confirmed"; locked: Assignment | null; oem_backorder: boolean }
 export interface Technician { id: string; skills: string[]; efficiency_percent: number; shift_start: number; shift_end: number; break_start: number; break_end: number; break_duration: number; absent: boolean }
 export interface Bay { id: string; kind: BayKind }
 export interface BayBlock { bay_id: string; start_tick: number; end_tick: number; new: boolean }
@@ -13,7 +14,7 @@ export interface Slot extends Assignment { option: number }
 export interface Notice { code: string; manager_follow_up: boolean; next_day_queue_available: boolean; multi_day_schedule_created: boolean }
 export interface Offer { job_id: string; state_version: number; slots: Slot[]; notice: Notice | null; next_day_option: string }
 export type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
-export interface Thread { status: string; base_version: number; error_type?: string; review?: { approval_id: string; base_version: number; reasons: string[]; diff: Diff; inventory: Json[]; estimates: Json[] } }
+export interface Thread { status: string; base_version: number; error_type?: string; review?: { description?: string; approval_id: string; base_version: number; reasons: string[]; diff: Diff; inventory: Json[]; estimates: Json[] } }
 export interface ShopState {
   jobs: Job[]; technicians: Technician[]; bays: Bay[];
   now_tick: number; close_tick: number; blocks: BayBlock[]; previous: Assignment[];

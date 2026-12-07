@@ -83,7 +83,7 @@ def test_parts_schema_matches_catalog_and_duration_never_selects_parts(tmp_path)
     )
 
     class Adapter:
-        async def generate(self, schema, prompt, fallback):
+        async def generate(self, schema, prompt, fallback, **kwargs):
             return schema(parts=["water pump"])
 
     parts = asyncio.run(extract_parts(Adapter(), "rotors", ("rotors",)))
@@ -106,7 +106,7 @@ def test_graph_combines_model_duration_with_llm_parts(tmp_path):
     from backend.app.agents.graph import Workflow
 
     class Adapter:
-        async def generate(self, schema, prompt, fallback):
+        async def generate(self, schema, prompt, fallback, **kwargs):
             return schema(parts=["water pump"])
 
     workflow = Workflow(Adapter(), lambda _: None, AsyncMock(), AsyncMock())

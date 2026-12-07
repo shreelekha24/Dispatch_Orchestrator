@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Tier = Literal["urgent", "waiter", "dropoff"]
+Skill = Literal["LUBE", "BRAKES", "SUSPENSION", "ENGINE", "TRANSMISSION", "EV", "GENERAL"]
 BayType = Literal["STANDARD", "HEAVY_LIFT", "EV_CHARGER"]
 Status = Literal["pending", "in_progress", "completed"]
 
@@ -30,6 +31,7 @@ class Job:
     status: Status = "pending"
     locked: Assignment | None = None
     oem_backorder: bool = False
+    description: str = ""
 
 
 @dataclass(frozen=True)

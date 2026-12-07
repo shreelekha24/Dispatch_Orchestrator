@@ -2,15 +2,7 @@
 
 from dataclasses import dataclass
 
-CATALOG = {
-    "brake pads": ("local", 0, 100),
-    "filters": ("local", 0, 20),
-    "coolant hose": ("local", 0, 60),
-    "tires": ("local", 0, 200),
-    "rotors": ("sister", 18, 250),
-    "water pump": ("sister", 24, 300),
-    "valve body": ("oem", 288, 800),
-}
+from .catalog import CATALOG, canonical_part
 
 
 @dataclass(frozen=True)
@@ -27,14 +19,19 @@ class DMSAdapter:
 
     def lookup(self, parts: tuple[str, ...], now_tick: int) -> Inventory:
         rows = []
-        for part in dict.fromkeys(parts):
-            source, delay, cost = CATALOG.get(part.lower(), ("oem", 288, 1000))
+        for part in dict.fromkeys(canonical_part(p) for p in parts):
+            stock = CATALOG.get(part)
+            source, delay, cost = (
+                (stock.source, stock.lead_ticks, stock.unit_cost) if stock else ("oem", 288, 1000)
+            )
             rows.append(
                 {
                     "part": part,
                     "source": source,
                     "ready_tick": now_tick + delay,
                     "cost": cost,
+                    "unit_cost": cost,
+                    "stock_count": stock.stock_count if stock else 0,
                     "transfer_required": source == "sister",
                 }
             )

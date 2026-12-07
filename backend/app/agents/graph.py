@@ -197,6 +197,7 @@ class Workflow:
                 revenue=estimate["revenue"],
                 ready_tick=stock.ready_tick,
                 oem_backorder=stock.oem,
+                description=request["text"],
                 promised_tick=now + estimate["p80"] + (9 if tier == "urgent" else 12)
                 if tier != "dropoff"
                 else candidate.shop.close_tick,
@@ -245,6 +246,7 @@ class Workflow:
             decision = interrupt(
                 {
                     "approval_id": state["approval_id"],
+                    "description": "\n".join(request["text"] for request in state["requests"]),
                     "base_version": state["base"].shop.state_version,
                     "reasons": state["reasons"],
                     "diff": state["diff"],
