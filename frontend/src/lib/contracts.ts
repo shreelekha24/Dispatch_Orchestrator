@@ -2,7 +2,7 @@
 export type Tier = "urgent" | "waiter" | "dropoff";
 export type BayKind = "STANDARD" | "HEAVY_LIFT" | "EV_CHARGER";
 export interface Assignment { job_id: string; tech_id: string; bay_id: string; start_tick: number; end_tick: number }
-export interface Job { id: string; skills: string[]; duration_ticks: number; bay_type: BayKind; tier: Tier; revenue: number; ready_tick: number; promised_tick: number; status: "pending" | "in_progress" | "completed"; locked: Assignment | null; oem_backorder: boolean }
+export interface Job { id: string; skills: string[]; duration_ticks: number; bay_type: BayKind; tier: Tier; revenue: number; ready_tick: number; promised_tick: number; status: "pending" | "awaiting_slot" | "in_progress" | "completed" | "canceled" | "followup_confirmed"; locked: Assignment | null; oem_backorder: boolean }
 export interface Technician { id: string; skills: string[]; efficiency_percent: number; shift_start: number; shift_end: number; break_start: number; break_end: number; break_duration: number; absent: boolean }
 export interface Bay { id: string; kind: BayKind }
 export interface BayBlock { bay_id: string; start_tick: number; end_tick: number; new: boolean }

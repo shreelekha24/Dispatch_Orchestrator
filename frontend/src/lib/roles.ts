@@ -25,3 +25,13 @@ export async function refreshOptions(jobId: string, customer: string, mock: bool
   return mutate("/api/customer/orders/" + encodeURIComponent(jobId) + "/reschedule-options",
     "POST", {customer_id:customer}, mock);
 }
+export function customerLabel(state: ShopState | null, jobId: string) {
+  return state?.customers[jobId]?.customer_id ?? "Not recorded";
+}
+export function cancelBooking(jobId: string, customer: string, mock: boolean) {
+  return mutate("/api/customer/orders/" + encodeURIComponent(jobId) + "/cancel", "POST",
+    {customer_id:customer}, mock);
+}
+export function managerFollowup(jobId: string, action: "retry-slot" | "confirm-followup", mock: boolean) {
+  return mutate("/api/manager/orders/" + encodeURIComponent(jobId) + "/" + action, "POST", {}, mock);
+}

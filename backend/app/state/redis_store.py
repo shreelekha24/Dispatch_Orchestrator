@@ -151,6 +151,9 @@ class RedisStateStore:
         assert result is not None
         return result
 
+    async def close_order(self, version: int, job_id: str, status: str) -> Snapshot | None:
+        return await self._mutate("close_order", version, job_id, status)
+
     async def save_offer(self, version: int, customer_id: str, offer: dict) -> Snapshot | None:
         return await self._mutate("save_offer", version, customer_id, offer)
 

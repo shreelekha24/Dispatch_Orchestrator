@@ -233,6 +233,8 @@ class Workflow:
             state["base"].shop.previous, result.schedule.assignments if result.schedule else ()
         )
         reasons = risk_reasons(state["base"], candidate, state["inventory"], diff)
+        if any(estimate.get("review_note") for estimate in state["estimates"]):
+            reasons.append("TRIAGE_REVIEW")
         if "PARTS_DELAY" in state.get("triggers", []):
             reasons.append("PARTS_DELAY")
         return {"candidate": candidate, "diff": diff, "reasons": reasons}
@@ -280,6 +282,7 @@ class Workflow:
                 candidate.deferred[job.id] = {
                     "status": "queued",
                     "reason": "NO_SAME_DAY_CAPACITY",
+                    "ready_tick": job.ready_tick,
                     "manager_follow_up": True,
                 }
                 candidate.shop = replace(

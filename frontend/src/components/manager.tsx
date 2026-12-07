@@ -6,6 +6,7 @@ import type { Assignment, FeedEvent, Json, ShopState, Slot } from "../lib/contra
 import { clock, eventDetail, interval, metrics, scheduleOf } from "../lib/state";
 import { Approval, ShopControls } from "./controls";
 import { useShop } from "../lib/use-shop";
+import { customerLabel, managerFollowup } from "../lib/roles";
 import { groupApprovalThreads } from "../lib/controls";
 import { CustomerView } from "./customer";
 import { TechnicianView } from "./technician";
@@ -24,6 +25,13 @@ function Manager({ mock }: { mock: boolean }) {
   const { state, board, connection, error, events, retry, refresh, clearActivity } = useShop(mock);
   const [role, setRole] = useState("Manager");
   const [selected, select] = useState<Assignment | null>(null);
+  const [queueBusy, setQueueBusy] = useState(false), [queueMessage, setQueueMessage] = useState("");
+  const handleQueue = async (id: string, action: "retry-slot" | "confirm-followup") => {
+    setQueueBusy(true);
+    try { await managerFollowup(id,action,mock);setQueueMessage(action === "retry-slot" ? "Slot attempt queued; review any approval." : "Next-day follow-up confirmed.");refresh(); }
+    catch(error){setQueueMessage(error instanceof Error?error.message:"Request failed");refresh();}
+    finally{setQueueBusy(false);}
+  };
   const schedule = scheduleOf(board);
   const kpi = state ? metrics(board ?? state, schedule) : null;
   const pending = Object.values(state?.threads ?? {}).filter(t => t.status === "pending").length;
@@ -97,11 +105,14 @@ function Manager({ mock }: { mock: boolean }) {
         <div className="board-footer"><span>All times are shop virtual time</span><span>{schedule?.assignments.length ?? 0} assignments · {schedule?.relaxation_level ? `Relaxation level ${schedule.relaxation_level}` : "Standard constraints"}</span></div>
       </section>
       <section className="unscheduled panel"><h2>Awaiting a slot <span>{schedule?.unscheduled_ids.length ?? 0}</span></h2>
+        {queueMessage && <p role="status">{queueMessage}</p>}
         {schedule?.assignments.filter(a => a.start_tick >= (board?.close_tick ?? 108) || a.end_tick <= 0).map(a =>
           <p key={a.job_id} className="notice">{a.job_id}: {clock(a.start_tick)}–{clock(a.end_tick)} falls outside the visible shop horizon.</p>)}
         <div className="waiting-list">{schedule?.unscheduled_ids.length ? schedule.unscheduled_ids.map(id => {
           const job = board?.jobs.find(j => j.id === id);
-          return <div className="waiting-job" key={id}><strong>{id}</strong><span>{job?.skills.join(" / ") ?? "Unknown RO"}</span><small>{state?.deferred[id] ? "Manager follow-up" : job?.oem_backorder ? "OEM backorder" : "Unscheduled"}</small></div>;
+          return <div className="waiting-job" key={id}><strong>{id}</strong><span>Customer: {customerLabel(state,id)}</span><span>{job?.skills.join(" / ") ?? "Unknown RO"}</span><small>{state?.deferred[id] ? "Manager follow-up" : job?.oem_backorder ? "OEM backorder" : "Unscheduled"}</small>
+            <button disabled={mock||queueBusy||Boolean(state?.solving)} onClick={()=>void handleQueue(id,"retry-slot")}>Try slot today</button>
+            <button disabled={mock||queueBusy||Boolean(state?.solving)} onClick={()=>void handleQueue(id,"confirm-followup")}>Confirm next-day</button></div>;
         }) : <p className="muted">{schedule ? "Every repair order has a slot." : "Waiting for schedule."}</p>}</div></section>
       <Terminal state={state} events={events} mock={mock} refresh={refresh} />
       </div>
@@ -111,6 +122,7 @@ function Manager({ mock }: { mock: boolean }) {
     {selected && <div className="modal-backdrop" onClick={() => select(null)}><section className="job-detail" role="dialog" aria-modal="true" aria-label="Repair order details" onClick={e => e.stopPropagation()}>
       <button className="close" onClick={() => select(null)} autoFocus>Close ×</button><p className="eyebrow">REPAIR ORDER</p><h2>{selected.job_id}</h2>
       <p>{currentJob?.skills.join(" / ")} · {currentJob?.tier} · {currentJob?.status}</p><p>{selected.bay_id} / {selected.tech_id} · {clock(selected.start_tick)}–{clock(selected.end_tick)}</p>
+      <p>Customer: {customerLabel(state,selected.job_id)}</p>
       <p>P80: {currentJob ? currentJob.duration_ticks * 5 + " min (before technician efficiency)" : "Unavailable"}</p>
       <p>P50: {state?.customers[selected.job_id] ? state.customers[selected.job_id].p50_ticks * 5 + " min" : "Not supplied by backend"}</p>
       <p>Ready: {currentJob ? clock(currentJob.ready_tick) : "—"} · Promised: {currentJob ? clock(currentJob.promised_tick) : "—"}</p>

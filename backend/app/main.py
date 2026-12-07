@@ -5,7 +5,7 @@ import hmac
 import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -81,6 +81,7 @@ def create_app(
         return jsonable_encoder(
             {
                 **asdict(state.shop),
+                "jobs": [*[asdict(j) for j in state.shop.jobs], *state.archived_orders.values()],
                 "time_unit": "five_minute_ticks_from_08:00",
                 "schedule": schedule_payload(state),
                 "solving": service().pending is not None,
@@ -131,6 +132,74 @@ def create_app(
             },
         )
         return {**offer, "offer_version": offer["state_version"]}
+
+    async def close_order(ro_id: str, status: str, customer_id: str | None = None) -> dict:
+        async with service().lock:
+            state = await service().store.read()
+            if (
+                customer_id is not None
+                and state.customers.get(ro_id, {}).get("customer_id") != customer_id
+            ):
+                raise HTTPException(404, "Repair order not found for this customer")
+            if service().pending is not None:
+                raise HTTPException(409, "Planning in progress; refresh and retry")
+            saved = await service().store.close_order(state.shop.state_version, ro_id, status)
+            if saved is None:
+                raise HTTPException(409, "Order is no longer eligible; refresh and retry")
+            service().generation += 1
+            service().audit.append(
+                {"event": status.upper(), "proposed_version": saved.shop.state_version}
+            )
+            await service().hub.publish(
+                "AGENT_LOG",
+                {
+                    "event": status.upper(),
+                    "job_id": ro_id,
+                    "state_version": saved.shop.state_version,
+                },
+            )
+            payload = schedule_payload(saved)
+            payload["diff"] = {"newly_scheduled": [], "moved": [], "bumped": []}
+            await service().hub.publish("SCHEDULE_UPDATED", payload)
+            await service().hub.publish(
+                "KPI_UPDATE", {"state_version": saved.shop.state_version, "hard_violations": 0}
+            )
+            await service().comms.send(saved.messages[-1])
+            return {"status": status, "state_version": saved.shop.state_version}
+
+    @application.post("/api/customer/orders/{ro_id}/cancel")
+    async def cancel_order(ro_id: str, request: RescheduleRequest) -> dict:
+        return await close_order(ro_id, "canceled", request.customer_id)
+
+    @application.post("/api/manager/orders/{ro_id}/confirm-followup")
+    async def confirm_followup(ro_id: str) -> dict:
+        return await close_order(ro_id, "followup_confirmed")
+
+    @application.post("/api/manager/orders/{ro_id}/retry-slot", status_code=202)
+    async def retry_slot(ro_id: str) -> dict:
+        def change(state: Snapshot) -> None:
+            if (
+                state.result is None
+                or state.result.schedule is None
+                or ro_id not in state.result.schedule.unscheduled_ids
+            ):
+                raise EventError("Order is not awaiting a slot")
+            job = next(
+                (j for j in state.shop.jobs if j.id == ro_id and j.status == "pending"), None
+            )
+            if job is None:
+                raise EventError("Order is no longer pending")
+            ready = state.deferred.get(ro_id, {}).get("ready_tick", job.ready_tick)
+            state.shop = replace(
+                state.shop,
+                jobs=tuple(
+                    replace(j, ready_tick=ready) if j.id == ro_id else j for j in state.shop.jobs
+                ),
+            )
+            state.deferred.pop(ro_id, None)
+            state.offers.pop(ro_id, None)
+
+        return await mutate(change, "MANAGER_RETRY_SLOT")
 
     @application.post("/api/tech/action", status_code=202)
     async def technician_action(event: TechAction) -> dict:

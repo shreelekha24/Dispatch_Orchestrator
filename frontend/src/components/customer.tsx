@@ -3,13 +3,14 @@ import { useState } from "react";
 import type { FeedEvent, Offer, ShopState } from "../lib/contracts";
 import { clock, scheduleOf } from "../lib/state";
 import { mutate } from "../lib/controls";
-import { customerMessage, customerOwns, refreshOptions, slotReply } from "../lib/roles";
+import { cancelBooking, customerMessage, customerOwns, refreshOptions, slotReply } from "../lib/roles";
 
 export function CustomerView({state, events, mock, refresh}: {
   state: ShopState; events: FeedEvent[]; mock: boolean; refresh: () => void;
 }) {
   const [customer, setCustomer] = useState("C1"), [text, setText] = useState("");
   const [busy,setBusy] = useState(false), [status,setStatus] = useState("");
+  const [cancelId, setCancelId] = useState<string | null>(null);
   const [sent,setSent] = useState<{text:string;thread:string;customer:string}[]>([]);
   const offers = Object.values(state.offers).filter(o => customerOwns(state,o.job_id,customer));
   const send = async (body: unknown) => {
@@ -61,7 +62,15 @@ export function CustomerView({state, events, mock, refresh}: {
         const a=scheduleOf(state)?.assignments.find(a=>a.job_id===j.id);
         return <article className="role-card" key={j.id}><strong>{j.id}</strong><p>{j.skills.join(", ")} · {state.deferred[j.id] ? "Queued for manager follow-up" : j.status}</p>
           <p>{a ? `${clock(a.start_tick)}–${clock(a.end_tick)} · ${a.bay_id}` : "Awaiting a same-day slot"}</p>
-          {j.status === "pending" && <button disabled={mock || busy} onClick={()=>void remint(j.id)}>Reschedule</button>}</article>;
+          {(j.status === "pending" || j.status === "awaiting_slot") && <div className="approval-actions">
+            <button disabled={mock || busy} onClick={()=>void remint(j.id)}>Reschedule</button>
+            {cancelId !== j.id ? <button disabled={mock || busy} onClick={()=>setCancelId(j.id)}>Cancel booking</button> :
+              <div role="alert"><p>Cancel this booking and release its slot?</p><button disabled={mock || busy} onClick={async()=>{
+                setBusy(true);try{await cancelBooking(j.id,customer,mock);setStatus("Booking canceled.");setCancelId(null);refresh();}
+                catch(error){setStatus(error instanceof Error?error.message:"Cancellation failed");refresh();}
+                finally{setBusy(false);}
+              }}>Confirm cancellation</button><button onClick={()=>setCancelId(null)}>Keep booking</button></div>}
+          </div>}</article>;
       })}
       </section><section className="role-subcard"><h3>Reschedule options</h3>
       {!offers.length && <div className="role-empty"><strong>No open offers</strong><p>Click Reschedule on a pending repair order above to see available options.</p></div>}

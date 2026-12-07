@@ -57,6 +57,57 @@ class InMemoryStateStore:
             self._state = candidate
             return deepcopy(candidate)
 
+    async def close_order(self, version: int, job_id: str, status: str) -> Snapshot | None:
+        """Archive only unlocked work and atomically release its allocation."""
+        async with self._lock:
+            state = self._state
+            if state.shop.state_version != version:
+                return None
+            job = next((j for j in state.shop.jobs if j.id == job_id), None)
+            if (
+                job is None
+                or job.status != "pending"
+                or status not in ("canceled", "followup_confirmed")
+            ):
+                return None
+            if state.result is None or state.result.schedule is None:
+                return None
+            plan = state.result.schedule
+            if status == "followup_confirmed" and job_id not in plan.unscheduled_ids:
+                return None
+            candidate = deepcopy(state)
+            candidate.archived_orders[job_id] = {**asdict(job), "status": status}
+            candidate.shop = replace(
+                state.shop,
+                jobs=tuple(j for j in state.shop.jobs if j.id != job_id),
+                previous=tuple(a for a in state.shop.previous if a.job_id != job_id),
+                state_version=version + 1,
+            )
+            plan = replace(
+                plan,
+                assignments=tuple(a for a in plan.assignments if a.job_id != job_id),
+                unscheduled_ids=tuple(i for i in plan.unscheduled_ids if i != job_id),
+                state_version=version + 1,
+            )
+            if validate_schedule(candidate.shop, plan):
+                raise ValueError("Closing order produced an invalid schedule")
+            candidate.result = replace(state.result, schedule=plan)
+            candidate.offers.pop(job_id, None)
+            candidate.bookings.pop(job_id, None)
+            candidate.deferred.pop(job_id, None)
+            message = {
+                **candidate.customers.get(job_id, {}),
+                "job_id": job_id,
+                "state_version": version + 1,
+                "status": status,
+                "message": "Booking canceled."
+                if status == "canceled"
+                else "Next-day follow-up confirmed by manager; no next-day slot booked.",
+            }
+            candidate.messages = [*candidate.messages, message][-500:]
+            self._state = candidate
+            return deepcopy(candidate)
+
     async def save_offer(self, version: int, customer_id: str, offer: dict) -> Snapshot | None:
         """Replace metadata only if the same pending customer's snapshot is still current."""
         async with self._lock:
