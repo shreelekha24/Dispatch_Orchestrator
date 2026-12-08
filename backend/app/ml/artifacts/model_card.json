@@ -1,0 +1,71 @@
+{
+  "source": "synthetic",
+  "dataset_schema": {
+    "opened_at": "ISO-8601 timestamp (chronological split)",
+    "skill": [
+      "LUBE",
+      "BRAKES",
+      "SUSPENSION",
+      "ENGINE",
+      "TRANSMISSION",
+      "EV",
+      "GENERAL"
+    ],
+    "service_category": [
+      "routine",
+      "noise",
+      "fault",
+      "overheating"
+    ],
+    "vehicle_age_years": "number in [0, 50]",
+    "mileage_km": "number in [0, 1000000]",
+    "tier": [
+      "urgent",
+      "waiter",
+      "dropoff"
+    ],
+    "labor_minutes": "positive labor-only minutes, excluding parts delays"
+  },
+  "row_count": 1200,
+  "features": [
+    "skill_LUBE",
+    "skill_BRAKES",
+    "skill_SUSPENSION",
+    "skill_ENGINE",
+    "skill_TRANSMISSION",
+    "skill_EV",
+    "skill_GENERAL",
+    "category_routine",
+    "category_noise",
+    "category_fault",
+    "category_overheating",
+    "vehicle_age_years",
+    "mileage_km",
+    "tier_urgent",
+    "tier_waiter",
+    "tier_dropoff"
+  ],
+  "target": "labor_minutes",
+  "parts_model": false,
+  "split": {
+    "method": "chronological",
+    "train_rows": 960,
+    "validation_rows": 240
+  },
+  "validation": {
+    "p50": {
+      "pinball": 11.373616885254016,
+      "mae_minutes": 22.747233770508032
+    },
+    "p80": {
+      "pinball": 8.721160625301392,
+      "mae_minutes": 25.430354833406188
+    }
+  },
+  "lightgbm_version": "4.7.0",
+  "inference_defaults": {
+    "vehicle_age_years": 5,
+    "mileage_km": 60000
+  },
+  "artifact_bytes": 156318
+}

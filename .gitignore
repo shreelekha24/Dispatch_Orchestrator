@@ -25,3 +25,5 @@ benchmarks/output/*
 backend/app/ml/artifacts/
 .DS_Store
 Thumbs.db
+
+.vscode/
